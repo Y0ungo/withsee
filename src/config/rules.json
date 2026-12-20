@@ -1,0 +1,426 @@
+{
+  "_설명": "함께봄의 판단 규칙. 근거는 프로젝트에 첨부된 두 가이드북(「2026 학생맞춤통합지원 가이드북」 학교용, 교육청 및 교육지원청용)만 쓴다. 쪽수는 인쇄 쪽 번호. 가이드북은 판단 '항목'과 '질문'만 제시하고 횟수·기간 같은 수치는 정하지 않으므로, params의 숫자는 모두 '가이드북에 수치 없음: 설정 가능한 기본값'이다. 교감·교장 화면의 '설정'에서 바꿀 수 있고, 바꾼 값은 브라우저에만 저장된다. 특정 지역·기관·개인에만 해당하는 값은 넣지 않는다.",
+  "termStart": "2026-08-17",
+  "weeks": {
+    "signalWindow": 4,
+    "persistenceWindow": 8,
+    "_설명": "signalWindow(4주), persistenceWindow(8주)는 가이드북에 수치 없음: 설정 가능한 기본값"
+  },
+  "indicators": [
+    {
+      "id": "L1",
+      "area": "learning",
+      "label": "기초학력 미충족",
+      "condition": "진단에서 최소 성취기준 미충족 교과 1개 이상",
+      "question": "기초학력 부족으로 수업 참여·과제 수행이 지속적으로 어려운가",
+      "data": "기초학력 진단",
+      "persistentByNature": true,
+      "anyOf": [
+        {
+          "type": "assessment",
+          "field": "basicLiteracy",
+          "values": [
+            "미도달"
+          ]
+        }
+      ],
+      "source": "학교용 15쪽 ➊ '기초학력 부족으로 수업 참여나 과제 수행이 지속적으로 어려운 상황인가?', 29쪽 Q&A 12(기초학력 진단평가로 관찰), 32쪽 부록 기초학력 지원(기초학력보장법 제2조제2호)",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "L2",
+      "area": "learning",
+      "label": "수업 결손 반복",
+      "condition": "최근 4주 미인정 결석·지각·조퇴 합계 3회 이상",
+      "question": "수업 결손이 반복적으로 나타나는가",
+      "data": "NEIS 출결",
+      "anyOf": [
+        {
+          "type": "attendance",
+          "reasons": [
+            "미인정"
+          ],
+          "kinds": [
+            "결석",
+            "지각",
+            "조퇴",
+            "결과"
+          ],
+          "windowWeeks": 4,
+          "min": 3
+        }
+      ],
+      "source": "학교용 13쪽 관찰 항목 '잦은 지각, 조퇴, 결석 등 학교 출결 문제가 있는가?', 15쪽 ➊ '수업 결손(지각·결석 포함)이 반복적으로 나타나는가?'",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "L3",
+      "area": "learning",
+      "label": "수업 참여 저하",
+      "condition": "최근 4주 과제 미제출 3회 이상, 또는 '무기력·수업 이탈' 관찰 2회 이상",
+      "question": "수업 참여나 과제 수행이 어려운가",
+      "data": "교과 기록, 교사 관찰",
+      "anyOf": [
+        {
+          "type": "assignmentMissing",
+          "windowWeeks": 4,
+          "min": 3
+        },
+        {
+          "type": "observation",
+          "tags": [
+            "disengaged",
+            "task_missing"
+          ],
+          "windowWeeks": 4,
+          "min": 2
+        }
+      ],
+      "source": "학교용 13쪽 관찰 항목 '수업 참여 태도(산만함, 과제수행, 교실이탈 등)에 문제가 있는가?', 15쪽 ➊",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "L4",
+      "area": "learning",
+      "label": "학업중단 징후",
+      "condition": "학업중단 의사 표명, 또는 학기 미인정 결석 누적 7일 이상",
+      "question": "(부록) 학업중단숙려제 대상 기준",
+      "data": "NEIS 출결, 교사 관찰",
+      "anyOf": [
+        {
+          "type": "observation",
+          "tags": [
+            "dropout_intent"
+          ],
+          "windowWeeks": "term",
+          "min": 1
+        },
+        {
+          "type": "attendance",
+          "reasons": [
+            "미인정"
+          ],
+          "kinds": [
+            "결석"
+          ],
+          "windowWeeks": "term",
+          "min": 7
+        }
+      ],
+      "source": "학교용 32쪽 부록 학업중단 예방 '학업중단의 징후가 발견되거나 학업중단 의사를 밝힌 학생'(초·중등교육법 제28조), 33쪽 미인정 결석(시행령 제27조의2)",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "E1",
+      "area": "emotion",
+      "label": "정서·행동 관심군",
+      "condition": "학생정서·행동특성검사 관심군",
+      "question": "장기간 우울·불안 등 정서적 어려움이 지속적으로 관찰되는가",
+      "data": "정서·행동특성검사(중1)",
+      "persistentByNature": true,
+      "anyOf": [
+        {
+          "type": "assessment",
+          "field": "emotionalScreening",
+          "values": [
+            "관심군",
+            "우선관리군"
+          ]
+        }
+      ],
+      "source": "학교용 15쪽 ➊ '장기간의 우울·불안 등 정서적 어려움이 지속적으로 관찰되는가?', 29쪽 Q&A 12(정서·행동특성검사 결과로 관찰)",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "E2",
+      "area": "emotion",
+      "label": "정서 관찰 반복",
+      "condition": "최근 4주 '표정 어두움·위축·분노' 관찰 2회 이상",
+      "question": "장기간 우울·불안 등 정서적 어려움이 지속적으로 관찰되는가",
+      "data": "교사 관찰",
+      "anyOf": [
+        {
+          "type": "observation",
+          "tags": [
+            "face_dark",
+            "withdrawn",
+            "anger"
+          ],
+          "windowWeeks": 4,
+          "min": 2
+        }
+      ],
+      "source": "학교용 13쪽 관찰 항목 '학교생활 중 표정이 밝은가, 어두운가?', 15쪽 ➊",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "E3",
+      "area": "emotion",
+      "label": "또래 관계 어려움",
+      "condition": "최근 4주 '고립·갈등' 관찰 2회 이상",
+      "question": "또래 관계 문제(따돌림·고립·갈등)와 학업·정서 문제가 복합적으로 나타나는가",
+      "data": "교사 관찰",
+      "anyOf": [
+        {
+          "type": "observation",
+          "tags": [
+            "isolated",
+            "peer_conflict"
+          ],
+          "windowWeeks": 4,
+          "min": 2
+        }
+      ],
+      "source": "학교용 13쪽 관찰 항목 '교우관계가 원만한가?', '함께 어울리는 친구들이 있는가? 바뀌었는가?', 15쪽 ➋ '또래 관계 문제(따돌림·고립·갈등)'",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "H1",
+      "area": "health",
+      "label": "보건실 잦은 방문",
+      "condition": "최근 4주 보건실 방문 4회 이상",
+      "question": "건강문제와 학습참여 어려움이 동시에 확인되는가",
+      "data": "보건일지",
+      "anyOf": [
+        {
+          "type": "healthVisits",
+          "windowWeeks": 4,
+          "min": 4
+        }
+      ],
+      "source": "학교용 13쪽 보건실 관찰 항목 '얼마나 자주 방문하는가?', 29쪽 Q&A 12(보건실 이용 빈도), 15쪽 ➋ '건강문제와 학습참여 어려움이 동시에 확인되는가?'",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "H2",
+      "area": "health",
+      "label": "학교폭력 누적",
+      "condition": "이번 학기 가·피해 사안 2건 이상",
+      "question": "학교폭력 가·피해 경험이 반복되거나 해결되지 않고 누적되는가",
+      "data": "학교폭력 사안 기록",
+      "anyOf": [
+        {
+          "type": "violenceCases",
+          "windowWeeks": "term",
+          "min": 2
+        }
+      ],
+      "source": "학교용 15쪽 ➊ '학교폭력 가·피해 경험이 반복되거나 해결되지 않고 누적되는가?', 33쪽 부록(학교폭력예방법 제2조)",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "H3",
+      "area": "health",
+      "label": "건강·발달 어려움",
+      "condition": "경계선 지능 선별, 특수교육대상, 의학적 진단 중 하나",
+      "question": "건강이나 발달상의 특별한 어려움이 있는가",
+      "data": "기초학력 포털 선별검사, 학적",
+      "persistentByNature": true,
+      "anyOf": [
+        {
+          "type": "studentFlag",
+          "flags": [
+            "경계선지능선별",
+            "특수교육대상",
+            "의학적진단"
+          ]
+        }
+      ],
+      "source": "학교용 15쪽 ➊ '건강이나 발달상의 특별한 어려움(경계선 지능, 의학적 진단, 특수교육 지원 등)이 있는가?', 33쪽 부록(특수교육법 제15조)",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "W1",
+      "area": "welfare",
+      "label": "경제적 어려움의 학습 영향",
+      "condition": "교육급여·교육비 지원 대상이면서 '준비물 미비·체험활동 불참' 관찰 1회 이상",
+      "question": "경제적 어려움으로 인해 학습활동(교재·준비물·수업 참여 등)에 제약이 있는가",
+      "data": "교육비 지원 명단, 교사 관찰",
+      "anyOf": [
+        {
+          "type": "welfareWithObservation",
+          "welfareTypes": [
+            "교육급여",
+            "교육비지원"
+          ],
+          "tags": [
+            "supplies_missing",
+            "activity_skip"
+          ],
+          "windowWeeks": 8,
+          "min": 1
+        }
+      ],
+      "source": "학교용 15쪽 ➊ '경제적 어려움으로 인해 학습활동(교재·준비물·수업 참여 등)에 제약이 있는가?', 32쪽 부록(교육급여·교육비)",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    },
+    {
+      "id": "W2",
+      "area": "welfare",
+      "label": "돌봄 공백",
+      "condition": "최근 4주 보호자 연락 실패 2회 이상, 또는 '위생·옷차림' 관찰 2회 이상",
+      "question": "학업 부진과 가정환경(양육·돌봄 부재, 빈곤 등) 요인이 함께 존재하는가",
+      "data": "담임 연락 기록, 교사 관찰",
+      "anyOf": [
+        {
+          "type": "observation",
+          "tags": [
+            "guardian_unreachable"
+          ],
+          "windowWeeks": 4,
+          "min": 2
+        },
+        {
+          "type": "observation",
+          "tags": [
+            "hygiene_poor",
+            "clothes_season"
+          ],
+          "windowWeeks": 4,
+          "min": 2
+        }
+      ],
+      "source": "학교용 13쪽 관찰 항목 '계절에 맞지 않는 옷차림', '가정방문 시 위생 상태', 15쪽 ➋ '가정환경(양육·돌봄 부재, 빈곤 등)', ➌ '학부모의 지원이 미흡하거나 협조가 어려운 상황인가?'",
+      "thresholdSource": "가이드북에 수치 없음: 설정 가능한 기본값"
+    }
+  ],
+  "crisis": {
+    "_근거": "교육청용 25쪽 '고위기(자해·학대의심·가출 등)의 경우, 즉시 대응', 학교용 14쪽 '긴급한 사안의 경우 수시 협의회 개최', 학교용 33쪽 부록 아동학대 예방(아동복지법 제3조)·학교폭력(학교폭력예방법 제2조)",
+    "signals": [
+      {
+        "id": "R1",
+        "label": "자해·자살 관련",
+        "anyOf": [
+          {
+            "type": "observation",
+            "tags": [
+              "selfharm"
+            ],
+            "windowWeeks": 4,
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "R2",
+        "label": "아동학대·방임 의심",
+        "anyOf": [
+          {
+            "type": "observation",
+            "tags": [
+              "abuse_suspect"
+            ],
+            "windowWeeks": 4,
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "R3",
+        "label": "가출",
+        "anyOf": [
+          {
+            "type": "observation",
+            "tags": [
+              "runaway"
+            ],
+            "windowWeeks": 4,
+            "min": 1
+          }
+        ]
+      },
+      {
+        "id": "R4",
+        "label": "학교폭력 긴급 상황",
+        "anyOf": [
+          {
+            "type": "observation",
+            "tags": [
+              "violence_urgent"
+            ],
+            "windowWeeks": 4,
+            "min": 1
+          }
+        ]
+      }
+    ]
+  },
+  "criteria": {
+    "persistence": {
+      "label": "지속성 P",
+      "formula": "어느 영역이든 최근 8주 중 D(d)가 켜진 주가 4주 이상이면 1",
+      "minWeeks": 4,
+      "source": "시행령 제10조(학교용 15쪽), 학교용 15쪽 ➊. 4주라는 수치는 가이드북에 없음: 설정 가능한 기본값",
+      "weekRule": "그 주에 해당 영역 지표가 켜져 있고 그 주에 근거 기록이 있으면 '켜진 주'. 진단·검사·학적처럼 성격상 지속되는 지표(persistentByNature)는 모든 주에 켜진 것으로 본다."
+    },
+    "complexity": {
+      "label": "복합성 C",
+      "formula": "D(d)가 켜진 영역 수가 2 이상이면 1",
+      "minAreas": 2,
+      "source": "학교용 15쪽 ➋ '복수 교과 또는 복수 영역(학습·복지·건강·진로·상담)에서 어려움이 확인되는가?'"
+    },
+    "necessity": {
+      "label": "지원 필요성 N",
+      "formula": "'개선 없음' 표시, 기존 지원을 받는데도 같은 영역 P가 1, W2, '학급 전체에 영향' 표시 중 하나면 1",
+      "indicatorTriggers": [
+        "W2"
+      ],
+      "source": "학교용 15쪽 ➌"
+    },
+    "other": {
+      "label": "기타 O",
+      "formula": "교사·관리자가 직접 지정",
+      "options": [
+        "전·편입 적응",
+        "이주배경·북한배경 적응",
+        "재난·사고·가정사",
+        "교사의 반복 호소",
+        "학교 현안(특정 학년 반복 등)"
+      ],
+      "suggestFromFlags": {
+        "전입": "전·편입 적응",
+        "이주배경": "이주배경·북한배경 적응",
+        "북한배경": "이주배경·북한배경 적응"
+      },
+      "source": "학교용 15쪽 ➍"
+    }
+  },
+  "teacherMarks": [
+    {
+      "id": "noImprovement",
+      "label": "개별 지도했으나 개선 없음",
+      "feeds": "necessity"
+    },
+    {
+      "id": "classImpact",
+      "label": "학급 전체 수업·생활에 영향",
+      "feeds": "necessity"
+    }
+  ],
+  "decision": {
+    "_순서": "1) R → 즉시 확인  2) (P∧C)∨(C∧N)∨O → 통합지원 논의 후보  3) D만 → 기존 단일 사업  4) 논의 후보 + '학교 내 자원 없음·부족' 표시 → 교육(지원)청 의뢰 검토",
+    "levels": {
+      "crisis": {
+        "label": "즉시 확인",
+        "source": "교육청용 25쪽, 학교용 14쪽"
+      },
+      "referral": {
+        "label": "교육(지원)청 의뢰 검토",
+        "source": "학교용 16쪽 '학교의 노력만으로 학생의 문제 해결이 어려운 경우(학교 내 지원할 수 있는 자원이 없거나 부족한 경우, 긴급한 위기상황인 경우 등)'"
+      },
+      "candidate": {
+        "label": "통합지원 논의 후보",
+        "source": "학교용 14쪽 '복합적 어려움 등 사유로 논의가 필요한 경우 학생맞춤통합지원 절차 논의', 15쪽 선정기준"
+      },
+      "single": {
+        "label": "기존 단일 사업",
+        "source": "학교용 14쪽: 교내 단일사업 지원으로 해결 가능한 경우 기존 절차를 통해 지원"
+      },
+      "none": {
+        "label": "신호 없음",
+        "source": ""
+      }
+    }
+  },
+  "termStart_설명": "학기 시작일. 학교마다 다르므로 설정 가능한 기본값(가이드북에 없음)."
+}

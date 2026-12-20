@@ -1,0 +1,144 @@
+{
+  "_설명": "탭 한 번 기록 버튼. 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 옮김. 가이드북은 '체크리스트 등 불필요한 서류 절차 지양'을 당부하므로 눈에 띈 것만 누르게 한다. crisis=true 태그는 고위기 신호(R)로 바로 넘어간다.",
+  "tags": [
+    {
+      "id": "late_often",
+      "label": "잦은 지각·조퇴",
+      "area": "learning",
+      "place": "교실"
+    },
+    {
+      "id": "disengaged",
+      "label": "무기력·수업 이탈",
+      "area": "learning",
+      "place": "교실"
+    },
+    {
+      "id": "task_missing",
+      "label": "과제 수행 어려움",
+      "area": "learning",
+      "place": "교실"
+    },
+    {
+      "id": "dropout_intent",
+      "label": "학업중단 의사 표명",
+      "area": "learning",
+      "place": "교실"
+    },
+    {
+      "id": "face_dark",
+      "label": "표정이 어두움",
+      "area": "emotion",
+      "place": "학교"
+    },
+    {
+      "id": "withdrawn",
+      "label": "위축됨",
+      "area": "emotion",
+      "place": "학교"
+    },
+    {
+      "id": "anger",
+      "label": "분노·감정 폭발",
+      "area": "emotion",
+      "place": "교실"
+    },
+    {
+      "id": "isolated",
+      "label": "고립·혼자 지냄",
+      "area": "emotion",
+      "place": "교실"
+    },
+    {
+      "id": "peer_conflict",
+      "label": "또래 갈등",
+      "area": "emotion",
+      "place": "교실·급식실"
+    },
+    {
+      "id": "health_complaint",
+      "label": "반복적인 증상 호소",
+      "area": "health",
+      "place": "보건실"
+    },
+    {
+      "id": "meal_refuse",
+      "label": "급식을 잘 먹지 않음",
+      "area": "health",
+      "place": "급식실"
+    },
+    {
+      "id": "supplies_missing",
+      "label": "준비물·교재 미비",
+      "area": "welfare",
+      "place": "교실"
+    },
+    {
+      "id": "activity_skip",
+      "label": "체험활동 불참(비용)",
+      "area": "welfare",
+      "place": "학교"
+    },
+    {
+      "id": "clothes_season",
+      "label": "계절에 맞지 않는 옷차림",
+      "area": "welfare",
+      "place": "교실"
+    },
+    {
+      "id": "hygiene_poor",
+      "label": "위생·청결 상태 불량",
+      "area": "welfare",
+      "place": "교실·복지실"
+    },
+    {
+      "id": "guardian_unreachable",
+      "label": "보호자 연락 실패",
+      "area": "welfare",
+      "place": "담임"
+    },
+    {
+      "id": "selfharm",
+      "label": "자해·자살 관련 언급이나 흔적",
+      "area": "health",
+      "place": "학교",
+      "crisis": true
+    },
+    {
+      "id": "abuse_suspect",
+      "label": "아동학대·방임 의심 정황",
+      "area": "health",
+      "place": "학교",
+      "crisis": true
+    },
+    {
+      "id": "runaway",
+      "label": "가출",
+      "area": "health",
+      "place": "학교",
+      "crisis": true
+    },
+    {
+      "id": "violence_urgent",
+      "label": "학교폭력 긴급 상황",
+      "area": "health",
+      "place": "학교",
+      "crisis": true
+    }
+  ],
+  "crisisKeywords": {
+    "_설명": "자유 메모에 이 낱말이 있으면 AI와 관계없이 '고위기 버튼을 확인하세요' 안내를 띄운다. 가이드북 교육청용 25쪽의 고위기 예시(자해·학대의심·가출)에서 뽑은 설정 가능한 기본값.",
+    "words": [
+      "자해",
+      "자살",
+      "죽고 싶",
+      "죽고싶",
+      "학대",
+      "멍",
+      "맞았",
+      "때렸",
+      "가출",
+      "집에 안 들어"
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+// 지원 연계 추천: 켜진 지표 → 자원표(config/resources.json)의 행 → 교내 / 교육지원청 / 지역 기관.
+// 추천 순서와 범위 (자원표 order._근거):
+//  - 교내가 먼저 (학교용 6·16쪽)
+//  - 교육(지원)청 열은 '의뢰 검토'(학교 내 자원 없음·부족)이거나 고위기일 때만 (학교용 16쪽, 교육청용 25쪽)
+//  - 지역 기관은 교육지원청 센터가 선정·연계하므로 '센터를 통해 연계'로만 표시 (교육청용 25쪽)
+//  - 이미 받는 지원은 새로 추천하지 않고 '이미 받는 중'으로 표시 (학교용 16쪽 중복지원 최소화)
+import type { Resources } from "../config";
+import type { Dataset, HumanMarks, Recommendation, StudentJudgement } from "../types";
+
+export function recommend(
+  j: StudentJudgement,
+  data: Dataset,
+  resources: Resources,
+  asOf: string,
+  marks: HumanMarks = {},
+): Recommendation[] {
+  const onIds = new Set<string>();
+  for (const a of j.areas) for (const i of a.indicators) if (i.on) onIds.add(i.id);
+  for (const c of j.crisis) onIds.add(c.id);
+  for (const o of marks.other ?? []) onIds.add(`O:${o}`);
+
+  const receiving = new Set(
+    data.supports
+      .filter((s) => s.id === j.studentId && s.start <= asOf && (!s.end || s.end >= asOf))
+      .map((s) => s.resourceId),
+  );
+  for (const w of data.welfare) {
+    const rid = w.id === j.studentId ? resources.welfareTypeToResource[w.type] : undefined;
+    if (rid) receiving.add(rid);
+  }
+
+  const showOutside = j.level === "referral" || j.level === "crisis";
+  const emotionOn = j.areas.some((a) => a.area === "emotion" && a.status === "on");
+
+  const rows = resources.rows
+    .filter((row) => row.triggers.some((t) => onIds.has(t)))
+    .filter((row) => !row.onlyWithOtherAreas || j.areaCount >= 2)
+    .sort((a, b) => {
+      // 고위기 행이 맨 앞, 그다음 (설정에 따라) 정서 영역
+      const ca = a.crisis ? 0 : 1;
+      const cb = b.crisis ? 0 : 1;
+      if (ca !== cb) return ca - cb;
+      if (resources.order.emotionFirst && emotionOn) {
+        const ea = a.area === "emotion" ? 0 : 1;
+        const eb = b.area === "emotion" ? 0 : 1;
+        if (ea !== eb) return ea - eb;
+      }
+      return 0;
+    });
+
+  const out: Recommendation[] = [];
+  const seen = new Set<string>();
+  const tiers = ["school", "office", "community"] as const;
+  for (const tier of tiers) {
+    if (tier !== "school" && !showOutside) continue;
+    for (const row of rows) {
+      const because = row.triggers.filter((t) => onIds.has(t)).join("·");
+      for (const item of row[tier]) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        out.push({
+          rowId: row.id,
+          resourceId: item.id,
+          name: resources.local.entries[item.id] ? `${item.name} (${resources.local.entries[item.id]})` : item.name,
+          tier,
+          area: row.area,
+          law: item.law || undefined,
+          because,
+          alreadyReceiving: receiving.has(item.id),
+          viaCenter: tier === "community",
+          source: row.source,
+        });
+      }
+    }
+  }
+  return out;
+}

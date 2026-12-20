@@ -1,0 +1,464 @@
+{
+  "_설명": "지원 연계 추천표. 근거는 두 가이드북뿐이다. 교내 사업과 법령은 학교용 부록 「학생지원 관련 사업별 법령상 선정기준」(32~33쪽), 교육지원청·지역 기관 유형은 교육청용 「지역사회 유관기관 유형」(22쪽)과 교육청용 24쪽 센터 구성도에서 가져왔다. 특정 지역에만 있는 기관 이름은 쓰지 않고 전국 공통 유형 이름만 쓴다. 우리 학교·관할 교육지원청의 실제 이름과 연락처는 local.entries에 학교가 채운다.",
+  "order": {
+    "_근거": "교내 먼저(학교용 6·16쪽) → 학교 자원이 없거나 부족하거나 긴급하면 교육(지원)청 학생맞춤통합지원센터(학교용 16쪽) → 지역 기관은 교육지원청이 선정·연계(교육청용 25쪽 '영역별 지역사회 유관기관 선정'). 중복지원 최소화(학교용 16쪽). 고위기는 즉시 대응(교육청용 25쪽).",
+    "emotionFirst": true,
+    "emotionFirstNote": "정서 신호가 함께 있으면 상담을 먼저 보여 준다. 근거: 교육(지원)청 내 유관 사업 간 '지원순서, 방식, 예산 등을 조정·연계·협력'(학교용 16쪽). 순서 자체는 가이드북에 정해져 있지 않아 설정에서 끌 수 있는 기본값."
+  },
+  "rows": [
+    {
+      "id": "basic",
+      "triggers": [
+        "L1"
+      ],
+      "area": "learning",
+      "school": [
+        {
+          "id": "basic_literacy",
+          "name": "기초학력 지원(학습지원대상학생)",
+          "law": "기초학력보장법 제2조"
+        }
+      ],
+      "office": [
+        {
+          "id": "learning_clinic",
+          "name": "학습종합클리닉센터"
+        }
+      ],
+      "community": [
+        {
+          "id": "kosaf_mentoring",
+          "name": "한국장학재단(멘토링)"
+        }
+      ],
+      "source": "학교용 32쪽(기초학력보장법 제2조제2호), 교육청용 22쪽(학습종합클리닉센터, 한국장학재단)"
+    },
+    {
+      "id": "dropout",
+      "triggers": [
+        "L2",
+        "L4"
+      ],
+      "area": "learning",
+      "school": [
+        {
+          "id": "dropout_deliberation",
+          "name": "학업중단숙려제",
+          "law": "초·중등교육법 제28조"
+        },
+        {
+          "id": "alt_class",
+          "name": "학교 내 대안교실",
+          "law": "초·중등교육법 제28조"
+        }
+      ],
+      "office": [
+        {
+          "id": "dropout_prevention",
+          "name": "학업중단 예방 지원"
+        }
+      ],
+      "community": [
+        {
+          "id": "dream",
+          "name": "학교밖청소년지원센터 꿈드림"
+        },
+        {
+          "id": "alt_edu",
+          "name": "대안교육기관"
+        }
+      ],
+      "source": "학교용 32~33쪽(학업중단 예방·학교 내 대안교실, 초·중등교육법 제28조), 교육청용 22쪽(꿈드림, 대안교육기관)"
+    },
+    {
+      "id": "engagement",
+      "triggers": [
+        "L3"
+      ],
+      "area": "learning",
+      "school": [
+        {
+          "id": "teacher_guidance",
+          "name": "담임·교과 개별 지도",
+          "law": ""
+        }
+      ],
+      "office": [],
+      "community": [],
+      "note": "L3 단독은 교내 지도. 다른 학습 지표와 겹치면 그 행의 사업을 따른다.",
+      "source": "학교용 13쪽 관찰 항목, 16쪽 '교내 교육활동 및 프로그램 지원'"
+    },
+    {
+      "id": "emotion",
+      "triggers": [
+        "E1",
+        "E2"
+      ],
+      "area": "emotion",
+      "school": [
+        {
+          "id": "wee_class",
+          "name": "Wee클래스(전문상담교사)",
+          "law": "Wee 프로젝트 규정 제2조제1호, 초·중등교육법 시행령 제54조"
+        }
+      ],
+      "office": [
+        {
+          "id": "wee_center",
+          "name": "Wee센터"
+        }
+      ],
+      "community": [
+        {
+          "id": "youth_counsel",
+          "name": "청소년상담복지센터"
+        },
+        {
+          "id": "mental_health",
+          "name": "정신건강복지센터(고위험)"
+        }
+      ],
+      "source": "학교용 32쪽(Wee 프로젝트 규정 제2조제1호, 초·중등교육법 시행령 제54조), 교육청용 22쪽(Wee센터, 청소년상담복지센터, 정신건강복지센터)"
+    },
+    {
+      "id": "peer",
+      "triggers": [
+        "E3"
+      ],
+      "area": "emotion",
+      "school": [
+        {
+          "id": "wee_class",
+          "name": "Wee클래스(전문상담교사)",
+          "law": "Wee 프로젝트 규정 제2조제1호, 초·중등교육법 시행령 제54조"
+        }
+      ],
+      "office": [
+        {
+          "id": "wee_center",
+          "name": "Wee센터"
+        }
+      ],
+      "community": [
+        {
+          "id": "youth_counsel",
+          "name": "청소년상담복지센터"
+        }
+      ],
+      "note": "학교폭력에 해당하면 H2로 다룬다.",
+      "source": "학교용 32쪽(Wee 프로젝트), 교육청용 22쪽"
+    },
+    {
+      "id": "violence",
+      "triggers": [
+        "H2"
+      ],
+      "area": "health",
+      "school": [
+        {
+          "id": "violence_support",
+          "name": "학교폭력 피해학생 지원",
+          "law": "학교폭력예방법 제2조"
+        }
+      ],
+      "office": [
+        {
+          "id": "violence_office",
+          "name": "학교폭력 관련 지원"
+        }
+      ],
+      "community": [
+        {
+          "id": "sunflower",
+          "name": "해바라기아동센터(성폭력)"
+        },
+        {
+          "id": "youth_counsel",
+          "name": "청소년상담복지센터"
+        }
+      ],
+      "source": "학교용 33쪽(학교폭력예방법 제2조), 교육청용 22쪽(해바라기아동센터, 청소년상담복지센터), 24쪽(학교폭력 관련 센터)"
+    },
+    {
+      "id": "development",
+      "triggers": [
+        "H3"
+      ],
+      "area": "health",
+      "school": [
+        {
+          "id": "special_ed",
+          "name": "특수교육대상자 지원",
+          "law": "특수교육법 제15조"
+        },
+        {
+          "id": "nurse_care",
+          "name": "보건교사 건강개선 지원",
+          "law": ""
+        }
+      ],
+      "office": [
+        {
+          "id": "special_ed_center",
+          "name": "특수교육지원센터"
+        }
+      ],
+      "community": [
+        {
+          "id": "dev_disability",
+          "name": "발달장애인지원센터"
+        },
+        {
+          "id": "disability_rights",
+          "name": "장애인권익옹호기관"
+        },
+        {
+          "id": "medical_social",
+          "name": "의료사회사업실"
+        }
+      ],
+      "source": "학교용 33쪽(특수교육법 제15조), 교육청용 22쪽(발달장애인지원센터, 장애인권익옹호기관, 의료사회사업실), 24쪽(특수교육지원센터)"
+    },
+    {
+      "id": "nurse",
+      "triggers": [
+        "H1"
+      ],
+      "area": "health",
+      "school": [
+        {
+          "id": "nurse_counsel",
+          "name": "보건교사 상담",
+          "law": ""
+        }
+      ],
+      "office": [],
+      "community": [],
+      "onlyWithOtherAreas": true,
+      "note": "단독으로는 연계하지 않고, 다른 영역과 겹칠 때만 보여 준다.",
+      "source": "학교용 13쪽 보건실 관찰 항목"
+    },
+    {
+      "id": "economic",
+      "triggers": [
+        "W1"
+      ],
+      "area": "welfare",
+      "school": [
+        {
+          "id": "edu_benefit",
+          "name": "교육급여",
+          "law": "국민기초생활보장법 제12조"
+        },
+        {
+          "id": "edu_cost",
+          "name": "교육비 지원",
+          "law": "초·중등교육법 제60조의4"
+        },
+        {
+          "id": "edu_welfare_priority",
+          "name": "교육복지우선지원사업",
+          "law": "교육복지우선지원사업 관리·운영 규정 제3조"
+        }
+      ],
+      "office": [
+        {
+          "id": "edu_safety_net",
+          "name": "교육복지안전망"
+        }
+      ],
+      "community": [
+        {
+          "id": "admin_welfare",
+          "name": "행정복지센터·지역사회복지관"
+        },
+        {
+          "id": "local_edu_welfare",
+          "name": "지역 교육복지센터"
+        }
+      ],
+      "source": "학교용 32쪽(국민기초생활보장법 제12조, 초·중등교육법 제60조의4, 교육복지우선지원사업 규정 제3조), 교육청용 22쪽(행정복지센터·지역사회복지관, 지역 교육복지센터)"
+    },
+    {
+      "id": "care",
+      "triggers": [
+        "W2"
+      ],
+      "area": "welfare",
+      "school": [
+        {
+          "id": "edu_welfare_priority",
+          "name": "교육복지우선지원사업(교육복지사)",
+          "law": "교육복지우선지원사업 관리·운영 규정 제3조"
+        }
+      ],
+      "office": [
+        {
+          "id": "edu_safety_net",
+          "name": "교육복지안전망"
+        }
+      ],
+      "community": [
+        {
+          "id": "child_center",
+          "name": "지역아동센터·드림스타트·다함께돌봄센터"
+        },
+        {
+          "id": "family_center",
+          "name": "가족센터"
+        }
+      ],
+      "source": "학교용 32쪽(교육복지우선지원사업 규정 제3조), 교육청용 22쪽(지역아동센터·드림스타트·다함께돌봄센터, 가족센터)"
+    },
+    {
+      "id": "migrant",
+      "triggers": [
+        "O:이주배경·북한배경 적응"
+      ],
+      "area": "learning",
+      "school": [
+        {
+          "id": "korean_class",
+          "name": "한국어학급 등",
+          "law": "초·중등교육법 제28조의2"
+        }
+      ],
+      "office": [
+        {
+          "id": "multicultural_center",
+          "name": "다문화교육지원센터"
+        },
+        {
+          "id": "nk_center",
+          "name": "북한배경학생교육지원센터"
+        }
+      ],
+      "community": [
+        {
+          "id": "family_center",
+          "name": "가족센터·레인보우스쿨"
+        },
+        {
+          "id": "hana_center",
+          "name": "하나센터"
+        }
+      ],
+      "source": "학교용 33쪽(초·중등교육법 제28조의2, 한국어학급), 교육청용 22쪽(다문화교육지원센터, 북한배경학생교육지원센터, 가족센터·레인보우스쿨, 하나센터)"
+    },
+    {
+      "id": "crisis_abuse",
+      "triggers": [
+        "R2"
+      ],
+      "area": "health",
+      "crisis": true,
+      "school": [
+        {
+          "id": "abuse_report",
+          "name": "아동학대 신고 절차(교직원 신고 의무)",
+          "law": "아동복지법 제3조"
+        }
+      ],
+      "office": [
+        {
+          "id": "center_immediate",
+          "name": "교육지원청 학생맞춤통합지원센터 즉시 연계"
+        }
+      ],
+      "community": [
+        {
+          "id": "child_protection",
+          "name": "아동보호전문기관·학대피해아동쉼터"
+        }
+      ],
+      "source": "학교용 33쪽(아동복지법 제3조), 교육청용 22쪽(아동보호전문기관·학대피해아동쉼터), 25쪽(고위기 즉시 대응)"
+    },
+    {
+      "id": "crisis_selfharm",
+      "triggers": [
+        "R1"
+      ],
+      "area": "health",
+      "crisis": true,
+      "school": [
+        {
+          "id": "wee_class",
+          "name": "Wee클래스 긴급 상담·보호자 연락",
+          "law": ""
+        }
+      ],
+      "office": [
+        {
+          "id": "center_immediate",
+          "name": "교육지원청 학생맞춤통합지원센터 즉시 연계"
+        }
+      ],
+      "community": [
+        {
+          "id": "mental_health",
+          "name": "정신건강복지센터"
+        },
+        {
+          "id": "suicide_prevention",
+          "name": "자살예방센터"
+        }
+      ],
+      "source": "교육청용 22쪽(정신건강복지센터·자살예방센터), 25쪽"
+    },
+    {
+      "id": "crisis_runaway",
+      "triggers": [
+        "R3"
+      ],
+      "area": "health",
+      "crisis": true,
+      "school": [],
+      "office": [
+        {
+          "id": "center_immediate",
+          "name": "교육지원청 학생맞춤통합지원센터 즉시 연계"
+        }
+      ],
+      "community": [
+        {
+          "id": "youth_shelter",
+          "name": "청소년쉼터"
+        }
+      ],
+      "source": "교육청용 22쪽(청소년쉼터), 25쪽"
+    },
+    {
+      "id": "crisis_violence",
+      "triggers": [
+        "R4"
+      ],
+      "area": "health",
+      "crisis": true,
+      "school": [
+        {
+          "id": "violence_support",
+          "name": "학교폭력 긴급 조치·피해학생 보호",
+          "law": "학교폭력예방법 제2조"
+        }
+      ],
+      "office": [
+        {
+          "id": "center_immediate",
+          "name": "교육지원청 학생맞춤통합지원센터 즉시 연계"
+        }
+      ],
+      "community": [],
+      "source": "학교용 33쪽(학교폭력예방법 제2조), 교육청용 25쪽"
+    }
+  ],
+  "local": {
+    "_설명": "학교가 학기 초 한 번 채우는 칸. 자원 id → 우리 지역 기관명·연락처. 비워 두면 위의 공통 이름만 보인다.",
+    "entries": {}
+  },
+  "welfareTypeToResource": {
+    "_설명": "교육복지 대상 명단(welfare.csv)의 지원유형을 자원 id로 이어, 이미 받는 지원을 다시 추천하지 않게 한다(학교용 16쪽 중복지원 최소화).",
+    "교육급여": "edu_benefit",
+    "교육비지원": "edu_cost",
+    "교육복지우선지원": "edu_welfare_priority"
+  }
+}
