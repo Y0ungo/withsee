@@ -5,53 +5,50 @@ import { buildCaseSummary, summaryToText } from "../engine/summary";
 import { useStore } from "../state/store";
 import type { Area, Recommendation, Student, StudentJudgement } from "../types";
 import { LevelBadge } from "./ui";
-import { RecFeedbackButtons } from "./card";
+import { plain } from "../engine/text";
 
 export function AreasView({ j, rules, onlyAreas }: { j: StudentJudgement; rules: Rules; onlyAreas?: Area[] }) {
   const areas = onlyAreas ? j.areas.filter((a) => onlyAreas.includes(a.area)) : j.areas;
   return (
     <div className="areas">
-      {areas.map((a) => (
-        <div key={a.area} className={`area-card area-${a.status}`}>
-          <h4>
-            {AREA_LABEL[a.area]}
-            <span className={`badge ${a.status === "on" ? "warn" : ""}`}>
-              {a.status === "on" ? "신호 있음" : a.status === "off" ? "신호 없음" : "정보 없음"}
-            </span>
-          </h4>
-          {a.onWeeks.length > 0 && (
-            <p className="small muted">
-              최근 {rules.weeks.persistenceWindow}주 중 {a.onWeeks.length}주
-            </p>
-          )}
-          <ul>
-            {a.indicators.map((i) => (
-              <li key={i.id} className={i.on ? "on" : "off"}>
-                {i.on ? "● " : "○ "}
-                {i.label}
-                {i.on && <div className="small muted">{i.basis}</div>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {areas.map((a) => {
+        const on = a.indicators.filter((i) => i.on);
+        return (
+          <div key={a.area} className={`area-card area-${a.status}`}>
+            <h4>
+              {AREA_LABEL[a.area]}
+              <span className={`badge ${a.status === "on" ? "warn" : ""}`}>
+                {a.status === "on" ? `${a.onWeeks.length}/${rules.weeks.persistenceWindow}주` : a.status === "off" ? "신호 없음" : "정보 없음"}
+              </span>
+            </h4>
+            {on.length > 0 && (
+              <ul>
+                {on.map((i) => (
+                  <li key={i.id} className="on">
+                    {i.label}
+                    <div className="small muted">{plain(i.basis)}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
+/** 네 선정 기준을 한 줄 알약으로 (학교용 15쪽 ➊~➍) */
 export function CriteriaView({ j }: { j: StudentJudgement; rules?: Rules }) {
   return (
-    <div className="criteria">
+    <div className="criteria-pills" aria-label="선정 기준">
       {(["persistence", "complexity", "necessity", "other"] as const).map((k) => {
         const c = j.criteria[k];
         return (
-          <div key={k} className={`criterion ${c.value ? "met" : ""}`}>
-            <strong>
-              {c.label.replace(/ [A-Z]$/, "")}
-              <span className={`badge ${c.value ? "level-candidate" : "level-none"}`}>{c.value ? "해당" : "해당 없음"}</span>
-            </strong>
-            {c.reasons.length > 0 && <div className="small">{c.reasons.join(" / ")}</div>}
-          </div>
+          <span key={k} className={`pill ${c.value ? "met" : ""}`} title={c.reasons.map(plain).join(" / ") || undefined}>
+            <span aria-hidden="true">{c.value ? "✓" : "–"}</span> {c.label.replace(/ [A-Z]$/, "")}
+            <span className="sr-only">{c.value ? " 해당" : " 해당 없음"}</span>
+          </span>
         );
       })}
     </div>
@@ -60,7 +57,8 @@ export function CriteriaView({ j }: { j: StudentJudgement; rules?: Rules }) {
 
 const TIER_LABEL = { school: "교내", office: "교육(지원)청 학생맞춤통합지원센터", community: "지역 기관 (센터를 통해 연계)" };
 
-export function RecommendationsView({ recs, j, readOnly = false }: { recs: Recommendation[]; j: StudentJudgement; readOnly?: boolean }) {
+// 추천 지원은 읽기 전용. 어떤 지원을 할지는 교감·교장이 협의 결정에서 고른다 (학교용 7·14쪽).
+export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: StudentJudgement }) {
   if (!recs.length) return <p className="muted">추천할 지원이 없습니다.</p>;
   const tiers = (["school", "office", "community"] as const).filter((t) => recs.some((r) => r.tier === t));
   return (
@@ -76,7 +74,6 @@ export function RecommendationsView({ recs, j, readOnly = false }: { recs: Recom
                   <strong>{r.name}</strong>
                   {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
                   <span className="because">{r.because}</span>
-                  {!readOnly && !r.alreadyReceiving && <RecFeedbackButtons studentId={j.studentId} rec={r} />}
                 </li>
               ))}
           </ol>

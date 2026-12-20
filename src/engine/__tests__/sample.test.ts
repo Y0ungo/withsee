@@ -115,3 +115,12 @@ describe("중복 지원 방지", () => {
     expect(recs.find((r) => r.resourceId === "edu_benefit")?.alreadyReceiving).toBe(true);
   });
 });
+
+import { suggestTags } from "../memo";
+describe("메모 항목 제안 (로컬 규칙)", () => {
+  it("낱말로 관찰 항목을 제안한다", () => {
+    expect(suggestTags("요즘 점심에 혼자 있음")).toContain("isolated");
+    expect(suggestTags("체육복을 계속 안 가져옴")).toContain("supplies_missing");
+    expect(suggestTags("")).toEqual([]);
+  });
+});

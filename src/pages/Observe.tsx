@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AREA_LABEL, OBSERVATION_TAGS, findCrisisWords } from "../config";
 import { AREA_IDS, type Area } from "../types";
-import { aiEnabled, classifyMemo } from "../ai/claude";
+import { suggestTags } from "../engine/memo";
 import { useStore } from "../state/store";
 import { Empty, Notice, useStudents } from "../components/ui";
 
@@ -11,34 +11,20 @@ const AUTHORS = ["담임", "교과", "보건", "영양", "상담", "진로", "�
 
 export function Observe() {
   const { state, dispatch } = useStore();
-  const { homeroom, taught, all } = useStudents();
+  const { homeroom, taught } = useStudents();
   const students = state.role === "homeroom" ? homeroom : taught;
   const [sid, setSid] = useState("");
   const [author, setAuthor] = useState(state.role === "homeroom" ? "담임" : "교과");
   const [picked, setPicked] = useState<string[]>([]);
   const [memo, setMemo] = useState("");
-  const [ai, setAi] = useState<{ tags: string[]; reason: string } | null>(null);
-  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [area, setArea] = useState<Area | null>(null);
 
   if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '자료 불러오기'에서 시연 자료를 불러오세요.</Empty>;
 
   const crisisWords = findCrisisWords(memo);
+  const memoTags = suggestTags(memo);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-
-  async function askAi() {
-    setBusy(true);
-    setMsg("");
-    try {
-      const r = await classifyMemo(memo, all.map((s) => s.name));
-      setAi(r);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   function save() {
     if (!sid) return setMsg("학생을 골라 주세요.");
@@ -54,7 +40,6 @@ export function Observe() {
           authorRole: author,
           tag,
           note: i === 0 && memo ? memo : undefined,
-          aiSuggestion: ai ?? undefined,
         },
       }),
     );
@@ -62,7 +47,6 @@ export function Observe() {
     setMsg(crisis ? "저장했습니다. 고위기 항목이라 교감·교장 화면의 '고위기 경보'에 바로 올라갑니다." : "저장했습니다.");
     setPicked([]);
     setMemo("");
-    setAi(null);
   }
 
   return (
@@ -112,7 +96,6 @@ export function Observe() {
           {OBSERVATION_TAGS.filter((t) => t.area === area && !t.crisis).map((t) => (
             <button key={t.id} className={`tag ${picked.includes(t.id) ? "on" : ""}`} onClick={() => toggle(t.id)}>
               {t.label}
-              <span className="small muted"> · {t.place}</span>
             </button>
           ))}
         </div>
@@ -143,27 +126,15 @@ export function Observe() {
           메모에 '{crisisWords.join(", ")}' 낱말이 있습니다. 고위기 상황이면 위의 고위기 버튼을 눌러 주세요.
         </Notice>
       )}
-      {memo && aiEnabled() && (
-        <button className="secondary" disabled={busy} onClick={askAi}>
-          {busy ? "분류 중…" : "AI로 항목 제안받기 (이름은 보내지 않음)"}
-        </button>
-      )}
-      {ai && (
-        <div className="ai-box">
-          <strong>AI 제안</strong> {ai.reason}
-          <div>
-            {ai.tags.length === 0 && <span className="muted">해당 항목 없음</span>}
-            {ai.tags.map((t) => {
-              const tag = OBSERVATION_TAGS.find((x) => x.id === t);
-              return (
-                <button key={t} className={`tag ${picked.includes(t) ? "on" : ""}`} onClick={() => toggle(t)}>
-                  {picked.includes(t) ? "✓ " : "+ "}
-                  {tag?.label ?? t}
-                </button>
-              );
-            })}
-          </div>
-          <span className="muted small">제안은 누르기 전까지 반영되지 않습니다. 맞는 것만 골라 주세요.</span>
+      {memoTags.length > 0 && (
+        <div className="tag-group">
+          <span className="tag-place">메모에서 찾은 항목</span>
+          {memoTags.map((t) => (
+            <button key={t} className={`tag ${picked.includes(t) ? "on" : ""}`} aria-pressed={picked.includes(t)} onClick={() => toggle(t)}>
+              {picked.includes(t) ? "✓ " : "+ "}
+              {OBSERVATION_TAGS.find((x) => x.id === t)?.label ?? t}
+            </button>
+          ))}
         </div>
       )}
 

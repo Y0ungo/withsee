@@ -8,7 +8,7 @@ import { AreaChips, Empty, LevelBadge, useStudents } from "../components/ui";
 const MAX_CARDS = 5;
 
 export function HomeroomHome() {
-  const { dispatch, judgements } = useStore();
+  const { state, dispatch, judgements } = useStore();
   const { homeroom, byId } = useStudents();
   if (!homeroom.length)
     return (
@@ -76,7 +76,13 @@ export function HomeroomHome() {
       ) : (
         <div className="cards">
           {candidates.slice(0, MAX_CARDS).map((j) => (
-            <StudentCard key={j.studentId} j={j} simple onOpen={() => open(j.studentId)} />
+            <StudentCard key={j.studentId} j={j} simple onOpen={() => open(j.studentId)}>
+              {state.agenda[j.studentId] ? (
+                <p className="meta">✓ 협의 요청함</p>
+              ) : state.marks[j.studentId]?.verdict === "watch" ? (
+                <p className="meta">더 지켜보는 중</p>
+              ) : null}
+            </StudentCard>
           ))}
         </div>
       )}

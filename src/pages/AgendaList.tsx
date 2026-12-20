@@ -1,20 +1,17 @@
-// 협의 안건 첫 화면.
-//  - 유관업무 담당자 '내 영역 요청': 자기 영역에 신호가 있는 안건만. [지원 중] [학교 자원 부족] 한 번 누르기.
-//  - 교감·교장 '협의 안건': 카드마다 [선정] [단일 사업] [의뢰 검토] [보류]. 회의록 초안은 안건 상세에서 자동으로 만든다.
+// 협의 안건 첫 화면. 카드마다 버튼 하나: 담당자는 [의견 남기기], 교감·교장은 [협의하기].
+// 결정(선정·단일 사업·센터 의뢰·보류)과 센터 의뢰 보내기는 안건 화면에서 한다.
 // 결정은 협의에서 사람이 하고, 함께봄은 누른 결과를 기록만 한다 (학교용 14쪽).
 import { SPECIALIST_FIELDS } from "../config";
 import { useStore } from "../state/store";
 import { StudentCard, reasonLine } from "../components/card";
 import { Empty, useStudents } from "../components/ui";
-import type { AgendaStatus } from "../types";
+import type { AgendaItem } from "../types";
 
-const DECISIONS: { id: AgendaStatus; label: string; hint: string }[] = [
-  // 선정·단일 사업: 학교용 14쪽, 의뢰 검토: 학교용 16쪽
-  { id: "selected", label: "선정", hint: "지원대상학생으로 선정" },
-  { id: "single", label: "단일 사업", hint: "교내 단일사업 지원으로 해결 가능한 경우 기존 절차로" },
-  { id: "referral", label: "의뢰 검토", hint: "학교 노력만으로 해결이 어려우면 교육(지원)청 센터 의뢰 검토" },
-  { id: "hold", label: "보류", hint: "추가 관찰 후 다시 논의" },
-];
+/** 안건 상태 한 단어 */
+export function statusText(a: AgendaItem): string {
+  if (a.status === "referral") return a.receivedAt ? "센터 접수됨" : a.sentAt ? "센터 접수 대기" : "센터 의뢰 준비";
+  return { requested: "협의 대기", selected: "선정", single: "단일 사업", hold: "보류" }[a.status];
+}
 
 export function AgendaList() {
   const { state, dispatch, judgementOf } = useStore();
@@ -67,64 +64,12 @@ export function AgendaList() {
           {items.map((a) => {
             const j = judgementOf(a.studentId);
             if (!j) return null;
-            const marks = state.marks[a.studentId] ?? {};
-            const supporting = a.supportingFields ?? [];
             return (
-              <StudentCard key={a.studentId} j={j} onOpen={() => open(a.studentId)}>
+              <StudentCard key={a.studentId} j={j} simple cta={isAdmin ? "협의하기" : "의견 남기기"} onOpen={() => open(a.studentId)}>
                 <p className="meta">
-                  {a.urgent ? "긴급 · " : ""}
-                  {a.requestedAt} {a.requestedBy} 요청
+                  <span className={`badge ${a.status === "requested" ? "" : "receiving"}`}>{statusText(a)}</span> {a.urgent ? "긴급 · " : ""}
+                  {a.requestedBy} 요청
                 </p>
-                {isAdmin ? (
-                  <div className="decision" role="group" aria-label="협의 결정">
-                    {DECISIONS.map((d) => (
-                      <button
-                        key={d.id}
-                        title={d.hint}
-                        className={a.status === d.id ? "primary" : "secondary"}
-                        onClick={() => {
-                          dispatch({ type: "updateAgenda", studentId: a.studentId, patch: { status: a.status === d.id ? "requested" : d.id } });
-                          if (d.id === "referral")
-                            dispatch({ type: "mark", studentId: a.studentId, patch: { schoolResourceLacking: a.status !== "referral" } });
-                        }}
-                      >
-                        {a.status === d.id ? "✓ " : ""}
-                        {d.label}
-                      </button>
-                    ))}
-                    <button className="link small" onClick={() => open(a.studentId)}>
-                      회의록 초안
-                    </button>
-                  </div>
-                ) : (
-                  <div className="decision">
-                    <button
-                      className={supporting.includes(field.id) ? "primary" : "secondary"}
-                      onClick={() =>
-                        dispatch({
-                          type: "updateAgenda",
-                          studentId: a.studentId,
-                          patch: {
-                            supportingFields: supporting.includes(field.id)
-                              ? supporting.filter((f) => f !== field.id)
-                              : [...supporting, field.id],
-                          },
-                        })
-                      }
-                    >
-                      {supporting.includes(field.id) ? "✓ " : ""}지원 중
-                    </button>
-                    <button
-                      className={marks.schoolResourceLacking ? "primary" : "secondary"}
-                      title="학교 내 지원할 수 있는 자원이 없거나 부족한 경우"
-                      onClick={() =>
-                        dispatch({ type: "mark", studentId: a.studentId, patch: { schoolResourceLacking: !marks.schoolResourceLacking } })
-                      }
-                    >
-                      {marks.schoolResourceLacking ? "✓ " : ""}학교 자원 부족
-                    </button>
-                  </div>
-                )}
               </StudentCard>
             );
           })}

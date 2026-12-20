@@ -76,7 +76,8 @@ export function Import() {
         </Notice>
       )}
 
-      <h3>파일 양식</h3>
+      <details>
+        <summary>파일 양식 보기 (9종)</summary>
       <table>
         <thead>
           <tr>
@@ -100,6 +101,7 @@ export function Import() {
           ))}
         </tbody>
       </table>
+      </details>
       <div className="danger-zone">
         <button className="danger" onClick={() => dispatch({ type: "reset" })}>
           모든 자료와 기록 지우기

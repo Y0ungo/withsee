@@ -131,8 +131,7 @@ export function StudentDetail() {
       {/* 근거: 교육청용 25쪽 고위기 즉시 대응, 학교용 14쪽 긴급 사안 수시 협의회, 학교용 33쪽 아동복지법 제3조 */}
       {j.crisis.length > 0 && (
         <Notice tone="warn">
-          <strong>즉시 확인이 필요합니다.</strong> {j.crisis.map((c) => `${c.label}(${c.basis})`).join(", ")}. 학교의 대응 절차와 신고 의무에 따라
-          교감·담당자와 바로 확인하세요.
+          <strong>즉시 확인이 필요합니다.</strong> {j.crisis.map((c) => c.label).join(", ")}. 교감·담당자와 바로 확인하세요.
         </Notice>
       )}
 
@@ -198,8 +197,10 @@ export function StudentDetail() {
 
       {agenda && (
         <>
-          <h3>협의 자료 초안</h3>
-          <CaseSummaryView student={s} j={j} recs={recs} />
+          <details>
+            <summary>협의 자료 초안 보기</summary>
+            <CaseSummaryView student={s} j={j} recs={recs} />
+          </details>
         </>
       )}
 
@@ -214,9 +215,8 @@ export function StudentDetail() {
       <AreasView j={j} rules={rules} />
       <CriteriaView j={j} rules={rules} />
 
-      <h3>추천 지원</h3>
-      <p className="small muted">지원은 협의에서 정합니다.</p>
-      <RecommendationsView recs={recs} j={j} readOnly />
+      <h3>추천 지원 <span className="badge">협의에서 결정</span></h3>
+      <RecommendationsView recs={recs} />
 
       <h3>관찰 기록</h3>
       {obs.length ? (

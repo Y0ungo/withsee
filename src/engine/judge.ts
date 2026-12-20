@@ -131,7 +131,7 @@ export function judgeStudent(student: Student, input: JudgeInput): StudentJudgem
   if (marks.classImpact) nReasons.push("담임 표시: 학급 전체에 영향");
   for (const id of rules.criteria.necessity.indicatorTriggers) {
     const ind = indicators.find((i) => i.id === id && i.on);
-    if (ind) nReasons.push(`${ind.id} ${ind.label} 켜짐`);
+    if (ind) nReasons.push(`${ind.label} 신호`);
   }
   const activeSupports = input.data.supports.filter(
     (s) => s.id === student.id && s.start <= input.asOf && (!s.end || s.end >= input.asOf),

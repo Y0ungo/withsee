@@ -20,16 +20,15 @@ export function Alerts() {
             </header>
             <ul>
               {j.crisis.map((c) => (
-                <li key={c.id}>
-                  {c.label}: {c.basis}
-                </li>
+                <li key={c.id}>{c.label}</li>
               ))}
             </ul>
-            <p className="todo">
-              <strong>확인할 일</strong>
-              <br /> 학교의 대응 절차에 따라 담임·관련 담당자와 바로 사실 확인, 필요하면 수시 협의회 소집, 신고 의무 해당 여부 판단, 교육지원청
-              학생맞춤통합지원센터 즉시 연계 검토.
-            </p>
+            {/* 확인할 일: 교육청용 25쪽 즉시 대응, 학교용 14쪽 수시 협의회 */}
+            <ol className="todo">
+              <li>담임·담당자와 사실 확인</li>
+              <li>신고 의무 판단</li>
+              <li>수시 협의회·센터 연계</li>
+            </ol>
             {a ? (
               <button className="secondary" onClick={() => dispatch({ type: "go", menu: "agendaDetail", student: j.studentId })}>
                 안건 보기

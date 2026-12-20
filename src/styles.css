@@ -394,3 +394,21 @@ button.danger:hover { background: var(--danger-5); }
 .alert-card button { align-self: flex-start; }
 .check-row .badge { margin-left: auto; }
 .content > section > .decision { border-top: none; padding-top: 0; }
+
+/* 선정 기준 알약 */
+.criteria-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--gray-20); background: var(--gray-0); color: var(--gray-60); font-size: 15px; }
+.pill.met { border-color: var(--primary-50); background: var(--primary-5); color: var(--primary-70); font-weight: 700; }
+.alert-card ol.todo { padding: 12px 16px 12px 36px; }
+.alert-card ol.todo li { padding: 2px 0; }
+.area-card.area-off, .area-card.area-unknown { background: var(--gray-5); border-color: var(--gray-10); }
+.area-card.area-off h4, .area-card.area-unknown h4 { margin: 0; color: var(--gray-60); }
+h3 .badge { margin-left: 4px; }
+
+/* 하나만 고르는 버튼 묶음 (KRDS 탭·세그먼트 모양) */
+.segmented { display: flex; border: 1px solid var(--gray-60); border-radius: var(--r-ml); overflow: hidden; background: var(--gray-0); }
+.segmented button { flex: 1; min-height: 52px; border: none; border-radius: 0; border-left: 1px solid var(--gray-20); font-size: 16px; background: var(--gray-0); }
+.segmented button:first-child { border-left: none; }
+.segmented button.on { background: var(--primary-50); color: #fff; }
+.ask .steps { margin-bottom: 12px; }
+.ask .row input { background: var(--gray-0); }

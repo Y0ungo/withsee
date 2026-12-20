@@ -92,6 +92,8 @@ export interface ObservationTag {
   area: Area;
   place: string;
   crisis?: boolean;
+  /** 메모에서 이 항목을 제안할 때 쓰는 낱말 (브라우저 안에서만 비교) */
+  keywords?: string[];
 }
 
 export interface RoleDef {
