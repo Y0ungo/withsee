@@ -11,6 +11,7 @@ import type { HumanMarks } from "../types";
 import { recommend } from "../engine/recommend";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
+import { TREND_ICON, TREND_TEXT, trendOf } from "../engine/trend";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
 import { Empty, LevelBadge, Notice, useStudents } from "../components/ui";
 
@@ -59,6 +60,7 @@ export function StudentDetail() {
 
   const s = byId.get(sid)!;
   const j = judgementOf(sid)!;
+  const trend = trendOf(j, state.asOf);
   const marks = state.marks[sid] ?? {};
   const recs = recommend(j, state.data, RESOURCES, state.asOf, marks);
   const agenda = state.agenda[sid];
@@ -126,6 +128,11 @@ export function StudentDetail() {
         </strong>
         <LevelBadge level={j.level} />
         <span className="muted">{reasonLine(j)}</span>
+        {trend && (
+          <span className="small muted">
+            최근 4주 {TREND_ICON[trend]} 앞선 4주보다 {TREND_TEXT[trend]}
+          </span>
+        )}
       </div>
 
       {/* 근거: 교육청용 25쪽 고위기 즉시 대응, 학교용 14쪽 긴급 사안 수시 협의회, 학교용 33쪽 아동복지법 제3조 */}

@@ -1,7 +1,7 @@
 // 앱 상태. 시연본은 서버 없이 이 브라우저(localStorage)에만 저장한다.
 // 실제 학교에서 여러 사람이 같은 기록을 보려면 학교·교육청 서버가 필요하다 (README '향후 과제').
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
-import { BASE_RULES, applyOverrides, type Overrides, type Rules } from "../config";
+import { BASE_RULES, applyOverrides, editableParams, type Overrides, type Rules } from "../config";
 import { judgeAll } from "../engine/judge";
 import type {
   AgendaItem,
@@ -15,6 +15,15 @@ import type {
 } from "../types";
 import { emptyDataset } from "../types";
 
+export interface OverrideLogEntry {
+  at: string; // ISO 시각
+  by: string; // 역할 이름
+  key: string;
+  label: string;
+  from: number;
+  to: number;
+}
+
 export interface AppState {
   role: Role | null;
   specialistField: SpecialistField;
@@ -26,6 +35,8 @@ export interface AppState {
   marks: Record<string, HumanMarks>;
   agenda: Record<string, AgendaItem>;
   overrides: Overrides;
+  /** 기준값 변경 기록 (언제, 누가, 이전 값 → 새 값) */
+  overrideLog: OverrideLogEntry[];
   /** 추천별 교사 피드백. 키: 학생id:자원id */
   recFeedback: Record<string, RecFeedback>;
 }
@@ -43,6 +54,8 @@ type Action =
   | { type: "cancelAgenda"; studentId: string }
   | { type: "updateAgenda"; studentId: string; patch: Partial<AgendaItem> }
   | { type: "setOverrides"; overrides: Overrides }
+  | { type: "changeParam"; key: string; value: number; by: string; at: string }
+  | { type: "resetParams"; by: string; at: string }
   | { type: "recFeedback"; key: string; value: RecFeedback | null }
   | { type: "reset" };
 
@@ -60,6 +73,7 @@ const initial = (): AppState => ({
   marks: {},
   agenda: {},
   overrides: {},
+  overrideLog: [],
   recFeedback: {},
 });
 
@@ -126,6 +140,29 @@ function reducer(s: AppState, a: Action): AppState {
     }
     case "setOverrides":
       return { ...s, overrides: a.overrides };
+    case "changeParam": {
+      const cur = editableParams(applyOverrides(BASE_RULES, s.overrides)).find((p) => p.key === a.key);
+      if (!cur || !Number.isFinite(a.value) || a.value === cur.value) return s;
+      const overrides = { ...s.overrides, [a.key]: a.value };
+      const log = [...s.overrideLog];
+      const last = log[log.length - 1];
+      // 같은 사람이 1분 안에 같은 값을 계속 고치면 한 줄로 합친다
+      if (last && last.key === a.key && last.by === a.by && Date.parse(a.at) - Date.parse(last.at) < 60_000) {
+        if (last.from === a.value) log.pop();
+        else log[log.length - 1] = { ...last, at: a.at, to: a.value };
+      } else {
+        log.push({ at: a.at, by: a.by, key: a.key, label: cur.label, from: cur.value, to: a.value });
+      }
+      return { ...s, overrides, overrideLog: log };
+    }
+    case "resetParams": {
+      const now = editableParams(applyOverrides(BASE_RULES, s.overrides));
+      const base = new Map(editableParams(BASE_RULES).map((p) => [p.key, p.value]));
+      const added = now
+        .filter((p) => p.value !== base.get(p.key))
+        .map((p) => ({ at: a.at, by: a.by, key: p.key, label: p.label, from: p.value, to: base.get(p.key) as number }));
+      return { ...s, overrides: {}, overrideLog: [...s.overrideLog, ...added] };
+    }
     case "reset":
       return { ...initial(), role: s.role };
   }

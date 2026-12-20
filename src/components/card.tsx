@@ -2,6 +2,8 @@
 // 상태 배지 → 4개 영역 → 이유 한 줄. 카드 하나에 메시지 하나: 추천 지원과 평가 버튼은 상세 화면에만 둔다.
 // 지표별 근거 쪽수는 rules.json·resources.json에 있고 화면에는 띄우지 않는다.
 import { AREA_LABEL } from "../config";
+import { useStore } from "../state/store";
+import { TREND_ICON, TREND_TEXT, trendOf } from "../engine/trend";
 import type { StudentJudgement } from "../types";
 import { AreaChips, LevelBadge, studentLabel, useStudents } from "./ui";
 
@@ -34,6 +36,8 @@ export function StudentCard({
   cta?: string;
 }) {
   const { byId } = useStudents();
+  const { state } = useStore();
+  const trend = trendOf(j, state.asOf);
   const s = byId.get(j.studentId);
   return (
     <article className={`card card-${j.level}`}>
@@ -48,6 +52,11 @@ export function StudentCard({
       </header>
       <AreaChips j={j} />
       <p className="reason">{reasonLine(j)}</p>
+      {trend && (
+        <p className="small muted">
+          최근 4주 신호: {TREND_ICON[trend]} 앞선 4주보다 {TREND_TEXT[trend]}
+        </p>
+      )}
       {children}
       {simple && onOpen && (
         <button className="secondary card-cta" onClick={onOpen}>
