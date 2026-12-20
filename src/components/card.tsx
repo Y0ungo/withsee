@@ -1,10 +1,8 @@
 // 학생 카드. 순서는 설계안 '교사 화면 설계'를 따른다:
-// 상태 배지 → 4개 영역 → 이유 한 줄 → 이미 받는 지원 → 추천 지원(맞음/아님/나중에).
+// 상태 배지 → 4개 영역 → 이유 한 줄. 카드 하나에 메시지 하나: 추천 지원과 평가 버튼은 상세 화면에만 둔다.
 // 지표별 근거 쪽수는 rules.json·resources.json에 있고 화면에는 띄우지 않는다.
-import { AREA_LABEL, RESOURCES } from "../config";
-import { recommend } from "../engine/recommend";
-import { useStore } from "../state/store";
-import type { Recommendation, RecFeedback, StudentJudgement } from "../types";
+import { AREA_LABEL } from "../config";
+import type { StudentJudgement } from "../types";
 import { AreaChips, LevelBadge, studentLabel, useStudents } from "./ui";
 
 /** 이유 한 줄. 예: "학습·진로·복지 신호가 4주째 함께 보임 (지속성·복합성)" */
@@ -21,46 +19,28 @@ export function reasonLine(j: StudentJudgement): string {
   return `${areas} 신호가 ${when}${on.length > 1 ? "함께 " : ""}보임${met.length ? ` (${met.join("·")})` : ""}`;
 }
 
-const FB_LABEL: Record<RecFeedback, string> = { agree: "맞음", disagree: "아님", later: "나중에" };
-
-export function RecFeedbackButtons({ studentId, rec }: { studentId: string; rec: Recommendation }) {
-  const { state, dispatch } = useStore();
-  const key = `${studentId}:${rec.resourceId}`;
-  const cur = state.recFeedback[key];
-  if (cur)
-    return (
-      <span className="fb">
-        <span className={`fb-done fb-${cur}`}>{FB_LABEL[cur]}</span>
-        <button className="link small" onClick={() => dispatch({ type: "recFeedback", key, value: null })}>
-          되돌리기
-        </button>
-      </span>
-    );
-  return (
-    <span className="fb">
-      {(["agree", "disagree", "later"] as const).map((v) => (
-        <button key={v} className="mini" onClick={() => dispatch({ type: "recFeedback", key, value: v })}>
-          {FB_LABEL[v]}
-        </button>
-      ))}
-    </span>
-  );
-}
-
-export function StudentCard({ j, onOpen, children }: { j: StudentJudgement; onOpen?: () => void; children?: React.ReactNode }) {
-  const { state } = useStore();
+export function StudentCard({
+  j,
+  onOpen,
+  children,
+  simple = false,
+  cta = "살펴보기",
+}: {
+  j: StudentJudgement;
+  onOpen?: () => void;
+  children?: React.ReactNode;
+  /** 담임용 카드: 아래쪽에 [살펴보기] 버튼과 요청 상태를 보인다 */
+  simple?: boolean;
+  cta?: string;
+}) {
   const { byId } = useStudents();
   const s = byId.get(j.studentId);
-  const recs = recommend(j, state.data, RESOURCES, state.asOf, state.marks[j.studentId]);
-  const receiving = recs.filter((r) => r.alreadyReceiving);
-  const suggested = recs.filter((r) => !r.alreadyReceiving).slice(0, 4);
-
   return (
     <article className={`card card-${j.level}`}>
       <header>
         <LevelBadge level={j.level} />
         <strong className="card-name">{studentLabel(s)}</strong>
-        {onOpen && (
+        {onOpen && !simple && (
           <button className="mini" onClick={onOpen}>
             자세히
           </button>
@@ -68,21 +48,12 @@ export function StudentCard({ j, onOpen, children }: { j: StudentJudgement; onOp
       </header>
       <AreaChips j={j} />
       <p className="reason">{reasonLine(j)}</p>
-      {receiving.length > 0 && <p className="meta">이미 받는 지원: {receiving.map((r) => r.name).join(", ")}</p>}
-      {suggested.length > 0 && (
-        <ul className="recs">
-          {suggested.map((r) => (
-            <li key={r.resourceId}>
-              <span>
-                <span className="tier-tag">{r.tier === "school" ? "교내" : r.tier === "office" ? "교육지원청" : "지역 연계"}</span>
-                {r.name}
-              </span>
-              <RecFeedbackButtons studentId={j.studentId} rec={r} />
-            </li>
-          ))}
-        </ul>
-      )}
       {children}
+      {simple && onOpen && (
+        <button className="secondary card-cta" onClick={onOpen}>
+          {cta}
+        </button>
+      )}
     </article>
   );
 }

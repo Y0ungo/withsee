@@ -1,7 +1,13 @@
 // 협의 자료 초안 (규칙 기반, 생성형 AI 없이 만든다).
 // 항목은 교육청용 25쪽 연계 지원 흐름의 의뢰서 내용 "학생 정보, 변화양상, 지원 이력, 동의여부"를 그대로 따른다.
 // 학교 안 협의에서도 같은 내용을 쓰므로 새 서식을 늘리지 않는다 (학교용 13쪽 '불필요한 서류 절차 지양').
-import { AREA_LABEL, type Rules } from "../config";
+import { AREA_LABEL, RESOURCES, SPECIALIST_FIELDS, type Rules } from "../config";
+import { plain } from "./text";
+
+// 자원 번호 → 이름 (화면·자료에는 이름만)
+const RESOURCE_NAME = new Map<string, string>(
+  RESOURCES.rows.flatMap((r) => [...r.school, ...r.office, ...r.community].map((x) => [x.id, x.name] as [string, string])),
+);
 import type { AgendaItem, Dataset, Recommendation, Student, StudentJudgement } from "../types";
 
 export interface SummarySection {
@@ -35,18 +41,19 @@ export function buildCaseSummary(
         on.map((i) => `${i.label}(${i.basis})`).join("; "),
     );
   }
-  for (const c of Object.values(j.criteria)) {
-    change.push(`${c.label.replace(/ [A-Z]$/, "")}: ${c.value ? "충족" : "미충족"}${c.reasons.length ? ` - ${c.reasons.join(" / ")}` : ""}`);
-  }
+  const met = Object.values(j.criteria)
+    .filter((c) => c.value)
+    .map((c) => c.label.replace(/ [A-Z]$/, ""));
+  change.push(`선정 기준: ${met.length ? `${met.join("·")} 해당` : "해당 없음"}`);
 
   const history = data.supports
     .filter((s) => s.id === student.id)
-    .map((s) => `${s.resourceId} (${s.start}~${s.end ?? "진행 중"})`);
-  const opinions = agenda?.opinions.map((o) => `${o.field}: ${o.text}`) ?? [];
+    .map((s) => `${RESOURCE_NAME.get(s.resourceId) ?? "기존 지원"} (${s.start}~${s.end ?? "진행 중"})`);
+  const opinions = agenda?.opinions.map((o) => `${SPECIALIST_FIELDS.find((f) => f.id === o.field)?.label ?? "담당자"}: ${o.text}`) ?? [];
 
   return [
-    { title: "학생 정보", lines: [who, `함께봄 제안: ${level}`, j.levelReason] },
-    { title: "변화양상 (근거 기록)", lines: change.length ? change : ["켜진 지표 없음"] },
+    { title: "학생 정보", lines: [who, `함께봄 제안: ${level}`] },
+    { title: "변화양상", lines: change.length ? change.map(plain) : ["신호 없음"] },
     {
       title: "지원 이력",
       lines: [...(history.length ? history : ["기존 지원 기록 없음"]), ...opinions.map((o) => `담당자 의견 - ${o}`)],

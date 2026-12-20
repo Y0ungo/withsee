@@ -92,6 +92,8 @@ export interface ObservationTag {
   area: Area;
   place: string;
   crisis?: boolean;
+  /** 메모에서 이 항목을 제안할 때 쓰는 낱말 (브라우저 안에서만 비교) */
+  keywords?: string[];
 }
 
 export interface RoleDef {
@@ -100,6 +102,7 @@ export interface RoleDef {
   who: string;
   sees: string;
   menus: { id: string; label: string }[];
+  subPages?: Record<string, { label: string; parent: string }>;
 }
 
 export const BASE_RULES = rulesJson as unknown as Rules;
@@ -150,18 +153,18 @@ export function applyOverrides(base: Rules, overrides: Overrides): Rules {
 /** 설정 화면에 보여 줄, 바꿀 수 있는 숫자 목록 */
 export function editableParams(rules: Rules): { key: string; label: string; value: number }[] {
   const out: { key: string; label: string; value: number }[] = [
-    { key: "weeks.signalWindow", label: "영역 신호 D: 최근 몇 주 안에 켜졌는지", value: rules.weeks.signalWindow },
-    { key: "weeks.persistenceWindow", label: "지속성 P: 살펴볼 기간(주)", value: rules.weeks.persistenceWindow },
-    { key: "persistence.minWeeks", label: "지속성 P: 켜진 주 수 이상", value: rules.criteria.persistence.minWeeks },
-    { key: "complexity.minAreas", label: "복합성 C: 켜진 영역 수 이상", value: rules.criteria.complexity.minAreas },
+    { key: "weeks.signalWindow", label: "영역 신호: 최근 몇 주 안에 켜졌는지", value: rules.weeks.signalWindow },
+    { key: "weeks.persistenceWindow", label: "지속성: 살펴볼 기간(주)", value: rules.weeks.persistenceWindow },
+    { key: "persistence.minWeeks", label: "지속성: 신호가 켜진 주 수 이상", value: rules.criteria.persistence.minWeeks },
+    { key: "complexity.minAreas", label: "복합성: 신호가 켜진 영역 수 이상", value: rules.criteria.complexity.minAreas },
   ];
   for (const ind of rules.indicators) {
     ind.anyOf.forEach((c, i) => {
       const cond = c as Record<string, unknown>;
       if (typeof cond.min === "number")
-        out.push({ key: `${ind.id}.${i}.min`, label: `${ind.id} ${ind.label}: 조건${i + 1} 최소 횟수`, value: cond.min });
+        out.push({ key: `${ind.id}.${i}.min`, label: `${ind.label}: 기준${i + 1} 최소 횟수`, value: cond.min });
       if (typeof cond.windowWeeks === "number")
-        out.push({ key: `${ind.id}.${i}.windowWeeks`, label: `${ind.id} ${ind.label}: 조건${i + 1} 기간(주)`, value: cond.windowWeeks });
+        out.push({ key: `${ind.id}.${i}.windowWeeks`, label: `${ind.label}: 기준${i + 1} 기간(주)`, value: cond.windowWeeks });
     });
   }
   return out;

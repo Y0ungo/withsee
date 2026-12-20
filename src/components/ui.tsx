@@ -61,6 +61,6 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
-export function Notice({ children, tone }: { children: ReactNode; tone?: "warn" }) {
+export function Notice({ children, tone }: { children: ReactNode; tone?: "warn" | "success" }) {
   return <div className={`notice ${tone ?? ""}`}>{children}</div>;
 }

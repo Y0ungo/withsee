@@ -1,18 +1,40 @@
-// 담임의 학생 상세: 근거를 먼저 보여 주고, 담임이 맞음/아님·개선 없음 등을 표시하고, 협의를 요청한다.
-// 지원 필요성 N과 기타 O는 사람만 알 수 있는 사정이라 함께봄은 묻기만 한다 (학교용 15쪽 ➌➍).
+// 담임의 '학생 살펴보기'.
+// 담임이 정할 것은 하나: "이 학생을 협의에 올릴까요?" → [협의 요청] [더 지켜보기] [해당 없음].
+//  - 모든 학교 구성원은 선정을 요청할 수 있고, 선정·지원은 협의에서 정한다 (학교용 14쪽).
+//  - 답은 교사 확인 기록(verdict)으로도 쓴다: 협의 요청=agree, 해당 없음=disagree, 더 지켜보기=watch. 기준값 점검 표에 모인다.
+//  - 지원 필요성(N)·기타(O)는 사람만 아는 사정이라 (학교용 15쪽 ➌➍), 함께봄이 협의 후보로 보지 않은 학생을
+//    담임이 올리려 할 때만 묻는다. 그 밖에는 '담임이 아는 사정'에 접어 둔다.
+//  - 추천 지원은 읽기 전용. 지원 평가는 협의에 참여하는 담당자·관리자가 한다.
+import { useState } from "react";
 import { RESOURCES, TAG_BY_ID } from "../config";
 import type { HumanMarks } from "../types";
 import { recommend } from "../engine/recommend";
 import { useStore } from "../state/store";
+import { reasonLine } from "../components/card";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
 import { Empty, LevelBadge, Notice, useStudents } from "../components/ui";
+
+const STATUS_TEXT = { requested: "협의 대기", selected: "지원대상 선정", single: "기존 단일 사업", referral: "교육(지원)청 의뢰 검토", hold: "보류" };
 
 export function StudentDetail() {
   const { state, dispatch, rules, judgementOf } = useStore();
   const { homeroom, byId } = useStudents();
+  const [escalating, setEscalating] = useState(false);
   const sid = state.selectedStudent && byId.has(state.selectedStudent) ? state.selectedStudent : "";
+  const back = (
+    <button className="link" onClick={() => dispatch({ type: "go", menu: "home" })}>
+      ← 우리 반으로
+    </button>
+  );
   const picker = (
-    <select value={sid} onChange={(e) => dispatch({ type: "go", menu: "student", student: e.target.value })}>
+    <select
+      aria-label="학생 고르기"
+      value={sid}
+      onChange={(e) => {
+        setEscalating(false);
+        dispatch({ type: "go", menu: "student", student: e.target.value });
+      }}
+    >
       <option value="">학생 고르기</option>
       {homeroom.map((s) => (
         <option key={s.id} value={s.id}>
@@ -24,7 +46,14 @@ export function StudentDetail() {
   if (!sid)
     return (
       <section>
-        {homeroom.length ? <div className="toolbar">{picker}</div> : <Empty>먼저 데이터를 불러오세요.</Empty>}
+        {homeroom.length ? (
+          <div className="toolbar">
+            {back}
+            {picker}
+          </div>
+        ) : (
+          <Empty>먼저 자료를 불러오세요.</Empty>
+        )}
       </section>
     );
 
@@ -39,101 +68,155 @@ export function StudentDetail() {
     .filter((x): x is string => !!x && !(marks.other ?? []).includes(x));
   const obs = state.data.observations.filter((o) => o.id === sid).sort((a, b) => b.date.localeCompare(a.date));
 
+  // 함께봄이 협의 후보 이상으로 본 학생은 바로 요청, 아니면 담임이 아는 사정을 하나 이상 고른 뒤 요청
+  const flagged = j.level === "crisis" || j.level === "candidate" || j.level === "referral";
+  const hasOwnReason = !!marks.noImprovement || !!marks.classImpact || (marks.other ?? []).length > 0 || !!marks.memo;
+  const request = () => {
+    mark({ verdict: "agree" });
+    dispatch({ type: "requestAgenda", studentId: sid, by: "담임", urgent: j.level === "crisis" });
+    setEscalating(false);
+  };
+
+  const extraMarks = (
+    <>
+      {rules.teacherMarks.map((m) => (
+        <label key={m.id} className="check-row">
+          <input type="checkbox" checked={!!marks[m.id]} onChange={(e) => mark({ [m.id]: e.target.checked })} /> {m.label}
+        </label>
+      ))}
+      <div className="tag-group">
+        <span className="tag-place">기타 사유</span>
+        {rules.criteria.other.options.map((o) => {
+          const on = (marks.other ?? []).includes(o);
+          return (
+            <button
+              key={o}
+              className={`tag ${on ? "on" : ""}`}
+              aria-pressed={on}
+              onClick={() => mark({ other: on ? (marks.other ?? []).filter((x) => x !== o) : [...(marks.other ?? []), o] })}
+            >
+              {o}
+            </button>
+          );
+        })}
+      </div>
+      {suggestedOther.length > 0 && (
+        <p className="small muted">
+          학적 표시({s.flags.join(", ")}): '{suggestedOther.join(", ")}'에 해당하는지 확인해 보세요.
+        </p>
+      )}
+      <label className="block">
+        메모
+        <input value={marks.memo ?? ""} onChange={(e) => mark({ memo: e.target.value })} placeholder="예: 보호자가 최근 야간 근무를 시작함" />
+      </label>
+    </>
+  );
+
   return (
     <section>
       <div className="toolbar">
-        <span className="muted">다른 학생 보기</span>
+        {back}
+        <span className="spacer" />
         {picker}
       </div>
+
       <div className="headline">
         <strong>
           {s.grade}-{s.classNo} {s.number}번 {s.name}
-        </strong>{" "}
-        <LevelBadge level={j.level} /> <span className="muted">{j.levelReason}</span>
+        </strong>
+        <LevelBadge level={j.level} />
+        <span className="muted">{reasonLine(j)}</span>
       </div>
 
       {/* 근거: 교육청용 25쪽 고위기 즉시 대응, 학교용 14쪽 긴급 사안 수시 협의회, 학교용 33쪽 아동복지법 제3조 */}
       {j.crisis.length > 0 && (
         <Notice tone="warn">
-          <strong>즉시 확인이 필요합니다.</strong> {j.crisis.map((c) => `${c.label}(${c.basis})`).join(", ")}. 학교의 대응 절차와 신고 의무에 따라
-          교감·담당자와 바로 확인하세요.
+          <strong>즉시 확인이 필요합니다.</strong> {j.crisis.map((c) => c.label).join(", ")}. 교감·담당자와 바로 확인하세요.
         </Notice>
+      )}
+
+      <div className="ask">
+        {agenda ? (
+          <>
+            <h2>✓ 협의를 요청했습니다</h2>
+            <p>
+              {agenda.requestedAt} 요청 · 현재 <strong>{STATUS_TEXT[agenda.status]}</strong>
+            </p>
+            {agenda.status === "requested" && (
+              <button className="link" onClick={() => dispatch({ type: "cancelAgenda", studentId: sid })}>
+                요청 취소
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <h2>이 학생을 협의에 올릴까요?</h2>
+            <div className="ask-buttons">
+              <button
+                className="primary large"
+                onClick={() => (flagged ? request() : setEscalating(true))}
+              >
+                {j.level === "crisis" ? "긴급 협의 요청" : "협의 요청"}
+              </button>
+              <button
+                className={`large ${marks.verdict === "watch" ? "secondary" : ""}`}
+                aria-pressed={marks.verdict === "watch"}
+                onClick={() => {
+                  setEscalating(false);
+                  mark({ verdict: "watch" });
+                }}
+              >
+                {marks.verdict === "watch" ? "✓ " : ""}더 지켜보기
+              </button>
+              <button
+                className={`large ${marks.verdict === "disagree" ? "secondary" : ""}`}
+                aria-pressed={marks.verdict === "disagree"}
+                onClick={() => {
+                  setEscalating(false);
+                  mark({ verdict: "disagree" });
+                }}
+              >
+                {marks.verdict === "disagree" ? "✓ " : ""}해당 없음
+              </button>
+            </div>
+            {escalating && (
+              <div className="panel">
+                <h4>협의에 올리는 이유를 하나 이상 골라 주세요</h4>
+                {extraMarks}
+                <div className="actions">
+                  <button className="primary" disabled={!hasOwnReason} onClick={request}>
+                    이 내용으로 협의 요청
+                  </button>
+                  <button onClick={() => setEscalating(false)}>닫기</button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+
+      {agenda && (
+        <>
+          <details>
+            <summary>협의 자료 초안 보기</summary>
+            <CaseSummaryView student={s} j={j} recs={recs} />
+          </details>
+        </>
+      )}
+
+      {!escalating && (
+        <details>
+          <summary>담임이 아는 사정 (선택)</summary>
+          {extraMarks}
+        </details>
       )}
 
       <h3>영역별 신호</h3>
       <AreasView j={j} rules={rules} />
-
-      <h3>선정 기준</h3>
       <CriteriaView j={j} rules={rules} />
 
-      <h3>담임 확인</h3>
-      <div className="marks">
-        <div className="row">
-          <span>함께봄 제안이</span>
-          <button className={marks.verdict === "agree" ? "primary" : "secondary"} onClick={() => mark({ verdict: "agree" })}>
-            맞음
-          </button>
-          <button className={marks.verdict === "disagree" ? "primary" : "secondary"} onClick={() => mark({ verdict: "disagree" })}>
-            아님
-          </button>
-        </div>
-        {rules.teacherMarks.map((m) => (
-          <label key={m.id} className="block">
-            <input type="checkbox" checked={!!marks[m.id]} onChange={(e) => mark({ [m.id]: e.target.checked })} /> {m.label}
-          </label>
-        ))}
-        <div className="tag-group">
-          <span className="tag-place">기타 사유</span>
-          {rules.criteria.other.options.map((o) => {
-            const on = (marks.other ?? []).includes(o);
-            return (
-              <button
-                key={o}
-                className={`tag ${on ? "on" : ""}`}
-                onClick={() =>
-                  mark({ other: on ? (marks.other ?? []).filter((x) => x !== o) : [...(marks.other ?? []), o] })
-                }
-              >
-                {o}
-              </button>
-            );
-          })}
-          {suggestedOther.length > 0 && (
-            <div className="small muted hint">학적 표시({s.flags.join(", ")}): '{suggestedOther.join(", ")}'에 해당하는지 확인해 보세요.</div>
-          )}
-        </div>
-        <label className="block">
-          아는 사정 메모
-          <input value={marks.memo ?? ""} onChange={(e) => mark({ memo: e.target.value })} placeholder="예: 보호자가 최근 야간 근무를 시작함" />
-        </label>
-      </div>
-
-      <h3>지원 연계 추천</h3>
-      <RecommendationsView recs={recs} j={j} />
-
-      <h3>협의 요청</h3>
-      {agenda ? (
-        <p>
-          {agenda.requestedAt}에 협의를 요청했습니다. 현재 상태: {{ requested: "협의 대기", selected: "지원대상 선정", single: "기존 단일 사업", referral: "교육(지원)청 의뢰 검토", hold: "보류" }[agenda.status]}
-        </p>
-      ) : (
-        <div className="actions">
-          <button
-            className="primary"
-            disabled={j.level === "none"}
-            onClick={() => dispatch({ type: "requestAgenda", studentId: sid, by: "담임", urgent: j.level === "crisis" })}
-          >
-            {j.level === "crisis" ? "긴급 협의 요청 (수시 협의회)" : "교감에게 협의 요청"}
-          </button>
-        </div>
-      )}
-
-      {j.level !== "none" && (
-        <>
-          <h3>협의 자료 초안</h3>
-          <CaseSummaryView student={s} j={j} recs={recs} />
-        </>
-      )}
+      <h3>추천 지원 <span className="badge">협의에서 결정</span></h3>
+      <RecommendationsView recs={recs} />
 
       <h3>관찰 기록</h3>
       {obs.length ? (
@@ -150,7 +233,7 @@ export function StudentDetail() {
           ))}
         </ul>
       ) : (
-        <p className="muted">관찰 기록 없음</p>
+        <Empty>관찰 기록이 없습니다.</Empty>
       )}
     </section>
   );

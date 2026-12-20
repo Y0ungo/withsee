@@ -1,101 +1,210 @@
 {
-  "_설명": "탭 한 번 기록 버튼. 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 옮김. 가이드북은 '체크리스트 등 불필요한 서류 절차 지양'을 당부하므로 눈에 띈 것만 누르게 한다. crisis=true 태그는 고위기 신호(R)로 바로 넘어간다.",
+  "_설명": "탭 한 번 기록 버튼. 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 옮김. 가이드북은 '체크리스트 등 불필요한 서류 절차 지양'을 당부하므로 눈에 띈 것만 누르게 한다. crisis=true 태그는 고위기 신호(R)로 바로 넘어간다. keywords는 교사 메모에서 항목을 제안할 때 쓰는 낱말(이 브라우저 안에서만 비교, 외부로 보내지 않음).",
   "tags": [
     {
       "id": "late_often",
       "label": "잦은 지각·조퇴",
       "area": "learning",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "지각",
+        "조퇴",
+        "늦게",
+        "늦음"
+      ]
     },
     {
       "id": "disengaged",
       "label": "무기력·수업 이탈",
       "area": "learning",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "무기력",
+        "엎드려",
+        "자는",
+        "졸",
+        "멍하",
+        "수업 이탈",
+        "딴짓"
+      ]
     },
     {
       "id": "task_missing",
       "label": "과제 수행 어려움",
       "area": "learning",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "과제",
+        "숙제",
+        "안 해",
+        "못 해",
+        "제출"
+      ]
     },
     {
       "id": "dropout_intent",
       "label": "학업중단 의사 표명",
       "area": "learning",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "자퇴",
+        "그만두",
+        "학교 안 다니",
+        "학교 싫"
+      ]
     },
     {
       "id": "face_dark",
       "label": "표정이 어두움",
       "area": "emotion",
-      "place": "학교"
+      "place": "학교",
+      "keywords": [
+        "표정",
+        "어둡",
+        "우울",
+        "울"
+      ]
     },
     {
       "id": "withdrawn",
       "label": "위축됨",
       "area": "emotion",
-      "place": "학교"
+      "place": "학교",
+      "keywords": [
+        "위축",
+        "말이 없",
+        "조용",
+        "눈치"
+      ]
     },
     {
       "id": "anger",
       "label": "분노·감정 폭발",
       "area": "emotion",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "화를",
+        "분노",
+        "소리를",
+        "폭발",
+        "짜증"
+      ]
     },
     {
       "id": "isolated",
       "label": "고립·혼자 지냄",
       "area": "emotion",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "혼자",
+        "고립",
+        "친구가 없",
+        "어울리지"
+      ]
     },
     {
       "id": "peer_conflict",
       "label": "또래 갈등",
       "area": "emotion",
-      "place": "교실·급식실"
+      "place": "교실·급식실",
+      "keywords": [
+        "다툼",
+        "싸움",
+        "갈등",
+        "놀림",
+        "따돌"
+      ]
     },
     {
       "id": "health_complaint",
       "label": "반복적인 증상 호소",
       "area": "health",
-      "place": "보건실"
+      "place": "보건실",
+      "keywords": [
+        "배가 아",
+        "머리가 아",
+        "두통",
+        "복통",
+        "보건실",
+        "아프다"
+      ]
     },
     {
       "id": "meal_refuse",
       "label": "급식을 잘 먹지 않음",
       "area": "health",
-      "place": "급식실"
+      "place": "급식실",
+      "keywords": [
+        "급식",
+        "안 먹",
+        "밥을",
+        "식사"
+      ]
     },
     {
       "id": "supplies_missing",
       "label": "준비물·교재 미비",
       "area": "welfare",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "준비물",
+        "교재",
+        "체육복",
+        "실내화",
+        "안 가져"
+      ]
     },
     {
       "id": "activity_skip",
       "label": "체험활동 불참(비용)",
       "area": "welfare",
-      "place": "학교"
+      "place": "학교",
+      "keywords": [
+        "체험학습",
+        "수학여행",
+        "현장학습",
+        "불참",
+        "비용"
+      ]
     },
     {
       "id": "clothes_season",
       "label": "계절에 맞지 않는 옷차림",
       "area": "welfare",
-      "place": "교실"
+      "place": "교실",
+      "keywords": [
+        "옷차림",
+        "얇은 옷",
+        "반팔",
+        "겨울옷",
+        "계절"
+      ]
     },
     {
       "id": "hygiene_poor",
       "label": "위생·청결 상태 불량",
       "area": "welfare",
-      "place": "교실·복지실"
+      "place": "교실·복지실",
+      "keywords": [
+        "위생",
+        "냄새",
+        "씻지",
+        "청결",
+        "같은 옷"
+      ]
     },
     {
       "id": "guardian_unreachable",
       "label": "보호자 연락 실패",
       "area": "welfare",
-      "place": "담임"
+      "place": "담임",
+      "keywords": [
+        "보호자",
+        "부모",
+        "연락이 안",
+        "연락 안",
+        "통화가 안"
+      ]
     },
     {
       "id": "selfharm",

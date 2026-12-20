@@ -1,6 +1,6 @@
 // 고위기 경보: 고위기 신호(R)가 켜진 학생. 점수 계산 없이 바로 교감·담당자에게 보인다.
 import { useStore } from "../state/store";
-import { Empty, studentLabel, useStudents } from "../components/ui";
+import { Empty, LevelBadge, studentLabel, useStudents } from "../components/ui";
 
 export function Alerts() {
   const { state, dispatch, judgements } = useStore();
@@ -13,19 +13,22 @@ export function Alerts() {
       {list.map((j) => {
         const a = state.agenda[j.studentId];
         return (
-          <div key={j.studentId} className="alert-card">
-            <strong>{studentLabel(byId.get(j.studentId))}</strong>
+          <article key={j.studentId} className="alert-card">
+            <header>
+              <LevelBadge level="crisis" />
+              <strong>{studentLabel(byId.get(j.studentId))}</strong>
+            </header>
             <ul>
               {j.crisis.map((c) => (
-                <li key={c.id}>
-                  {c.label}: {c.basis}
-                </li>
+                <li key={c.id}>{c.label}</li>
               ))}
             </ul>
-            <p className="small">
-              확인할 일: 학교의 대응 절차에 따라 담임·관련 담당자와 바로 사실 확인, 필요하면 수시 협의회 소집, 신고 의무 해당 여부 판단, 교육지원청
-              학생맞춤통합지원센터 즉시 연계 검토.
-            </p>
+            {/* 확인할 일: 교육청용 25쪽 즉시 대응, 학교용 14쪽 수시 협의회 */}
+            <ol className="todo">
+              <li>담임·담당자와 사실 확인</li>
+              <li>신고 의무 판단</li>
+              <li>수시 협의회·센터 연계</li>
+            </ol>
             {a ? (
               <button className="secondary" onClick={() => dispatch({ type: "go", menu: "agendaDetail", student: j.studentId })}>
                 안건 보기
@@ -41,7 +44,7 @@ export function Alerts() {
                 수시 협의회 안건으로 올리기
               </button>
             )}
-          </div>
+          </article>
         );
       })}
     </section>

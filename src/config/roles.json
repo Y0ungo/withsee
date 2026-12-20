@@ -25,11 +25,7 @@
       "menus": [
         {
           "id": "home",
-          "label": "우리 반 살펴볼 학생"
-        },
-        {
-          "id": "student",
-          "label": "학생 상세"
+          "label": "우리 반"
         },
         {
           "id": "observe",
@@ -37,9 +33,15 @@
         },
         {
           "id": "import",
-          "label": "데이터 불러오기"
+          "label": "자료 불러오기"
         }
-      ]
+      ],
+      "subPages": {
+        "student": {
+          "label": "학생 살펴보기",
+          "parent": "home"
+        }
+      }
     },
     {
       "id": "specialist",
@@ -49,13 +51,15 @@
       "menus": [
         {
           "id": "agenda",
-          "label": "내 영역 요청"
-        },
-        {
-          "id": "agendaDetail",
-          "label": "진단 의견·지원 추천"
+          "label": "내 영역 안건"
         }
-      ]
+      ],
+      "subPages": {
+        "agendaDetail": {
+          "label": "안건 보기",
+          "parent": "agenda"
+        }
+      }
     },
     {
       "id": "admin",
@@ -72,10 +76,6 @@
           "label": "고위기 경보"
         },
         {
-          "id": "agendaDetail",
-          "label": "안건 상세·회의록 초안"
-        },
-        {
           "id": "stats",
           "label": "학교 통계"
         },
@@ -83,7 +83,13 @@
           "id": "settings",
           "label": "설정"
         }
-      ]
+      ],
+      "subPages": {
+        "agendaDetail": {
+          "label": "안건 보기",
+          "parent": "agenda"
+        }
+      }
     }
   ],
   "specialistFields": [

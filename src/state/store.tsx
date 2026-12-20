@@ -40,6 +40,7 @@ type Action =
   | { type: "updateObservation"; obs: Observation }
   | { type: "mark"; studentId: string; patch: Partial<HumanMarks> }
   | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
+  | { type: "cancelAgenda"; studentId: string }
   | { type: "updateAgenda"; studentId: string; patch: Partial<AgendaItem> }
   | { type: "setOverrides"; overrides: Overrides }
   | { type: "recFeedback"; key: string; value: RecFeedback | null }
@@ -93,6 +94,13 @@ function reducer(s: AppState, a: Action): AppState {
       };
     case "mark":
       return { ...s, marks: { ...s.marks, [a.studentId]: { ...s.marks[a.studentId], ...a.patch } } };
+    case "cancelAgenda": {
+      const cur = s.agenda[a.studentId];
+      if (!cur || cur.status !== "requested") return s;
+      const agenda = { ...s.agenda };
+      delete agenda[a.studentId];
+      return { ...s, agenda };
+    }
     case "requestAgenda": {
       if (s.agenda[a.studentId]) return s;
       const item: AgendaItem = {

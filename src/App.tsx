@@ -36,7 +36,10 @@ export function App() {
   if (!role) return <Start />;
 
   const menu = state.menu || role.menus[0].id;
-  const current = role.menus.find((m) => m.id === menu) ?? role.menus[0];
+  // 메뉴에 없는 하위 화면(예: 담임의 학생 살펴보기)은 부모 메뉴 아래에 표시한다
+  const sub = role.subPages?.[menu];
+  const current = role.menus.find((m) => m.id === (sub?.parent ?? menu)) ?? role.menus[0];
+  const title = sub?.label ?? current.label;
   const Page = PAGES[menu] ?? (() => <p>준비 중인 화면입니다.</p>);
 
   return (
@@ -93,9 +96,16 @@ export function App() {
           <ol className="breadcrumb" aria-label="현재 위치">
             <li>홈</li>
             <li>{role.label}</li>
-            <li aria-current="page">{current.label}</li>
+            {sub ? (
+              <li>
+                <button className="link" onClick={() => dispatch({ type: "go", menu: current.id })}>
+                  {current.label}
+                </button>
+              </li>
+            ) : null}
+            <li aria-current="page">{title}</li>
           </ol>
-          <h1>{current.label}</h1>
+          <h1>{title}</h1>
         </div>
       </div>
       <main id="main" className="content inner">

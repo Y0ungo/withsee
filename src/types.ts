@@ -69,7 +69,6 @@ export interface Observation {
   tag: string; // config/observation-tags.json의 id. 메모만 쓰면 "memo"
   note?: string;
   /** 생성형 AI가 메모에서 제안한 관찰 태그. 교사가 확인해야 tag에 반영된다. */
-  aiSuggestion?: { tags: string[]; reason: string };
 }
 
 export interface Dataset {
@@ -135,7 +134,7 @@ export type Level = "crisis" | "referral" | "candidate" | "single" | "none";
 
 /** 사람이 남긴 표시 (담임·담당자·관리자) */
 export interface HumanMarks {
-  verdict?: "agree" | "disagree"; // 담임 확인
+  verdict?: "agree" | "disagree" | "watch"; // 담임 답: 협의 요청=agree, 해당 없음=disagree, 더 지켜보기=watch
   noImprovement?: boolean;
   classImpact?: boolean;
   other?: string[]; // 기타 O 사유
@@ -187,6 +186,10 @@ export interface AgendaItem {
   consent: boolean; // 학생·보호자 동의 확인. 외부 의뢰 전 필수 (법 제11조제3항)
   supportLog: { field: SpecialistField; text: string; at: string }[];
   decisionNote?: string;
-  /** 유관업무 담당자가 '지원 중'으로 표시한 분야 */
+  /** 유관업무 담당자가 '지원 중'으로 표시한 분야 (현재 화면에서는 쓰지 않음) */
   supportingFields?: SpecialistField[];
+  /** 교육(지원)청 센터에 의뢰서를 보낸 날 (교육청용 25쪽 '학교 접수': 의뢰서) */
+  sentAt?: string;
+  /** 센터가 접수했다고 학교가 확인한 날 */
+  receivedAt?: string;
 }
