@@ -41,6 +41,7 @@ export interface CrisisDef {
 export interface Rules {
   termStart: string;
   weeks: { signalWindow: number; persistenceWindow: number };
+  stats: { minCell: number };
   indicators: IndicatorDef[];
   crisis: { signals: CrisisDef[] };
   criteria: {
@@ -139,6 +140,7 @@ export function applyOverrides(base: Rules, overrides: Overrides): Rules {
     else if (parts[0] === "complexity") rules.criteria.complexity.minAreas = value;
     else if (parts[0] === "weeks" && parts[1] === "signalWindow") rules.weeks.signalWindow = value;
     else if (parts[0] === "weeks" && parts[1] === "persistenceWindow") rules.weeks.persistenceWindow = value;
+    else if (parts[0] === "stats" && parts[1] === "minCell") rules.stats.minCell = value;
     else {
       const ind = rules.indicators.find((i) => i.id === parts[0]);
       const cond = ind?.anyOf[Number(parts[1])] as Record<string, unknown> | undefined;
@@ -157,6 +159,7 @@ export function editableParams(rules: Rules): { key: string; label: string; valu
     { key: "weeks.persistenceWindow", label: "지속성: 살펴볼 기간(주)", value: rules.weeks.persistenceWindow },
     { key: "persistence.minWeeks", label: "지속성: 신호가 켜진 주 수 이상", value: rules.criteria.persistence.minWeeks },
     { key: "complexity.minAreas", label: "복합성: 신호가 켜진 영역 수 이상", value: rules.criteria.complexity.minAreas },
+    { key: "stats.minCell", label: "학교 집계: 이 인원 미만은 숫자 숨김", value: rules.stats.minCell },
   ];
   for (const ind of rules.indicators) {
     ind.anyOf.forEach((c, i) => {

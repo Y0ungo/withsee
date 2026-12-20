@@ -7,6 +7,7 @@ import { CSV_SCHEMAS, mergeInto, parseCsv } from "../../data/csv";
 import { emptyDataset, type Dataset } from "../../types";
 import { judgeAll, judgeStudent } from "../judge";
 import { recommend } from "../recommend";
+import { countByGrade, maskSmall, monthlyCounts, trendOf } from "../trend";
 
 const AS_OF = "2026-12-18";
 
@@ -122,5 +123,26 @@ describe("메모 항목 제안 (로컬 규칙)", () => {
     expect(suggestTags("요즘 점심에 혼자 있음")).toContain("isolated");
     expect(suggestTags("체육복을 계속 안 가져옴")).toContain("supplies_missing");
     expect(suggestTags("")).toEqual([]);
+  });
+});
+
+describe("추세와 학교 집계", () => {
+  it("학생 추세는 최근 4주와 그 전 4주의 켜진 주 수로 정한다", () => {
+    // 민준(S2307): 학습·진로가 최근 4주에 켜졌고 그 전 4주에는 없음 → 늘어남
+    expect(trendOf(judge("S2307"), AS_OF)).toBe("up");
+    // 신호가 전혀 없는 학생은 표시하지 않는다
+    expect(trendOf(judge("S2303"), AS_OF)).toBeNull();
+  });
+  it("5명 미만은 숫자를 가린다", () => {
+    expect(maskSmall(4, 5)).toBeNull();
+    expect(maskSmall(5, 5)).toBe(5);
+  });
+  it("학년별·월별 집계가 학생 수와 맞는다", () => {
+    const g = countByGrade(data.students, judgeAll(input));
+    expect(g.reduce((n, x) => n + x.counts.total, 0)).toBe(30);
+    const m = monthlyCounts(data, BASE_RULES, AS_OF, {});
+    expect(m.length).toBeGreaterThanOrEqual(2);
+    expect(m[m.length - 1].date).toBe(AS_OF);
+    expect(m[m.length - 1].counts.total).toBe(30);
   });
 });

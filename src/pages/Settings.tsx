@@ -1,7 +1,8 @@
 // 설정: 기준값(가이드북에 수치가 없는 값), 자원표, AI 연결.
-import { BASE_RULES, RESOURCES, AREA_LABEL, editableParams } from "../config";
+import { BASE_RULES, RESOURCES, AREA_LABEL, ROLES, editableParams } from "../config";
 import { useStore } from "../state/store";
 import { indicatorFeedback } from "../engine/feedback";
+import { Legend, SERIES_COLORS, StackBar } from "../components/charts";
 
 // 지표·고위기 신호 번호 → 이름 (화면에는 번호 대신 이름)
 const LABEL = new Map<string, string>([
@@ -12,37 +13,40 @@ const LABEL = new Map<string, string>([
 export function Settings() {
   const { state, dispatch, rules, judgements } = useStore();
   const feedback = indicatorFeedback(judgements, state.marks).filter((f) => f.on > 0);
+  const byName = ROLES.find((r) => r.id === state.role)?.label ?? "교감·교장";
   const base = new Map(editableParams(BASE_RULES).map((p) => [p.key, p.value]));
 
   return (
     <section>
-      <h3>교사 피드백으로 기준값 점검</h3>
+      <h3>담임 확인으로 기준값 점검</h3>
       <p className="muted small">
-        담임이 누른 '맞음/아님'을 지표별로 모았습니다. '아님'이 많은 지표는 기준값을 검토해 보세요.
+        켜진 학생 중 담임이 협의를 요청한 수와 해당 없음으로 본 수입니다. '해당 없음'이 많은 지표는 기준값을 검토해 보세요.
       </p>
       {feedback.length === 0 ? (
         <p className="muted small">아직 켜진 지표가 없습니다.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>지표</th>
-              <th>켜진 학생</th>
-              <th>맞음</th>
-              <th>아님</th>
-            </tr>
-          </thead>
-          <tbody>
+        <>
+          <Legend
+            items={[
+              { label: "협의 요청", color: SERIES_COLORS[0] },
+              { label: "해당 없음", color: SERIES_COLORS[3] },
+              { label: "아직 답 없음", color: "#cdd1d5" },
+            ]}
+          />
+          <div className="chart-list">
             {feedback.map((f) => (
-              <tr key={f.id} className={f.disagree > f.agree ? "changed" : ""}>
-                <td>{f.label}</td>
-                <td>{f.on}</td>
-                <td>{f.agree}</td>
-                <td>{f.disagree}</td>
-              </tr>
+              <StackBar
+                key={f.id}
+                label={f.label}
+                parts={[
+                  { name: "협의 요청", value: f.agree, color: SERIES_COLORS[0] },
+                  { name: "해당 없음", value: f.disagree, color: SERIES_COLORS[3] },
+                  { name: "답 없음", value: Math.max(f.on - f.agree - f.disagree, 0), color: "#cdd1d5" },
+                ]}
+              />
             ))}
-          </tbody>
-        </table>
+          </div>
+        </>
       )}
 
       <h3>판단 기준값</h3>
@@ -66,7 +70,7 @@ export function Settings() {
                   type="number"
                   min={0}
                   value={p.value}
-                  onChange={(e) => dispatch({ type: "setOverrides", overrides: { ...state.overrides, [p.key]: Number(e.target.value) } })}
+                  onChange={(e) => dispatch({ type: "changeParam", key: p.key, value: Number(e.target.value), by: byName, at: new Date().toISOString() })}
                 />
               </td>
               <td className="small muted">{base.get(p.key)}</td>
@@ -74,10 +78,38 @@ export function Settings() {
           ))}
         </tbody>
       </table>
-      <button className="secondary" onClick={() => dispatch({ type: "setOverrides", overrides: {} })}>
+      <button className="secondary" onClick={() => dispatch({ type: "resetParams", by: byName, at: new Date().toISOString() })}>
         기본값으로 되돌리기
       </button>
       </details>
+
+      <h3>기준값 변경 기록</h3>
+      {state.overrideLog.length === 0 ? (
+        <p className="muted small">아직 바꾼 기준값이 없습니다.</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>언제</th>
+              <th>누가</th>
+              <th>항목</th>
+              <th>이전 → 새 값</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...state.overrideLog].reverse().map((e, i) => (
+              <tr key={i}>
+                <td className="small">{new Date(e.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+                <td className="small">{e.by}</td>
+                <td>{e.label}</td>
+                <td>
+                  {e.from} → <strong>{e.to}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       <h3>지원 자원표</h3>
       <p className="muted small">

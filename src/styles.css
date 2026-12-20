@@ -412,3 +412,16 @@ h3 .badge { margin-left: 4px; }
 .segmented button.on { background: var(--primary-50); color: #fff; }
 .ask .steps { margin-bottom: 12px; }
 .ask .row input { background: var(--gray-0); }
+
+/* 그래프 */
+.legend { display: flex; flex-wrap: wrap; gap: 16px; list-style: none; padding: 0; margin: 8px 0 12px; font-size: 14px; color: var(--gray-70); }
+.legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.bar > span { transition: width 0.3s; }
+.bar .hatch { background: repeating-linear-gradient(45deg, var(--gray-20) 0 6px, var(--gray-5) 6px 12px); }
+.chart { width: 100%; height: auto; max-height: 260px; }
+.panel h4 { margin: 0 0 8px; font-size: 17px; }
+.bar-row strong { white-space: nowrap; }
+.bar-row.stack { grid-template-columns: 200px 1fr 220px; }
+.bar .seg { display: inline-block; height: 100%; border-radius: 0; }
+.bar { display: flex; }
+.bar > span:not(.seg):not(.hatch) { border-radius: 999px; }
