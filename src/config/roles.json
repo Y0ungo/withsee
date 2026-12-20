@@ -25,11 +25,7 @@
       "menus": [
         {
           "id": "home",
-          "label": "우리 반 살펴볼 학생"
-        },
-        {
-          "id": "student",
-          "label": "학생 상세"
+          "label": "우리 반"
         },
         {
           "id": "observe",
@@ -37,9 +33,15 @@
         },
         {
           "id": "import",
-          "label": "데이터 불러오기"
+          "label": "자료 불러오기"
         }
-      ]
+      ],
+      "subPages": {
+        "student": {
+          "label": "학생 살펴보기",
+          "parent": "home"
+        }
+      }
     },
     {
       "id": "specialist",

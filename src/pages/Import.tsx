@@ -54,8 +54,8 @@ export function Import() {
         <button className="primary large" onClick={loadSample}>
           시연용 가상 학급 불러오기
         </button>
-        <label className="file">
-          CSV 파일 올리기
+        <label className="upload">
+          <span aria-hidden="true">⇪</span> CSV 파일 선택
           <input type="file" accept=".csv" multiple onChange={(e) => onFiles(e.target.files)} />
         </label>
         <label>
@@ -64,10 +64,15 @@ export function Import() {
         </label>
       </div>
       {log.length > 0 && (
-        <Notice>
-          {log.map((l, i) => (
-            <div key={i}>{l}</div>
-          ))}
+        <Notice tone="success">
+          <strong>{log[0]}</strong>
+          <div className="load-log">
+            {log.slice(1).map((l, i) => (
+              <span key={i} className="badge">
+                {l}
+              </span>
+            ))}
+          </div>
         </Notice>
       )}
 
@@ -90,14 +95,16 @@ export function Import() {
               </td>
               <td>{s.source}</td>
               <td className="small">{s.columns.map((c) => c.name + (c.required ? "" : "(선택)")).join(", ")}</td>
-              <td>{state.loadedFiles.includes(s.file) ? "✓" : ""}</td>
+              <td>{state.loadedFiles.includes(s.file) ? <span className="badge receiving">✓ 불러옴</span> : <span className="muted small">-</span>}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button className="link danger-text" onClick={() => dispatch({ type: "reset" })}>
-        모든 데이터와 기록 지우기
-      </button>
+      <div className="danger-zone">
+        <button className="danger" onClick={() => dispatch({ type: "reset" })}>
+          모든 자료와 기록 지우기
+        </button>
+      </div>
     </section>
   );
 }

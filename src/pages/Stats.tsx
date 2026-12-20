@@ -21,38 +21,49 @@ export function Stats() {
   const all = new Set(judgements.map((j) => j.studentId));
   const others = new Set([...all].filter((id) => !welfareIds.has(id) && !flagIds.has(id)));
 
+  const pct = (n: number) => `${Math.round((n / total) * 100)}%`;
+  const STAT_CLASS: Partial<Record<Level, string>> = { crisis: "crisis", candidate: "candidate" };
+
   return (
     <section>
-      <table>
-        <tbody>
-          {levels.map((l) => (
-            <tr key={l}>
-              <td>{LEVEL_TEXT[l]}</td>
-              <td>{judgements.filter((j) => j.level === l).length}명</td>
-            </tr>
-          ))}
-          <tr>
-            <td>전체</td>
-            <td>{total}명</td>
-          </tr>
-        </tbody>
-      </table>
+      <div className="stat-tiles">
+        {levels.map((l) => (
+          <div key={l} className={`stat ${STAT_CLASS[l] ?? ""}`}>
+            <span>{LEVEL_TEXT[l]}</span>
+            <strong>
+              {judgements.filter((j) => j.level === l).length}
+              <small>명</small>
+            </strong>
+          </div>
+        ))}
+      </div>
+      <p className="small muted">전체 {total}명 · 이름 없이 숫자만 보여 줍니다.</p>
+
       <h3>영역별 신호</h3>
-      <table>
-        <tbody>
-          {AREA_IDS.map((a) => (
-            <tr key={a}>
-              <td>{AREA_LABEL[a]}</td>
-              <td>{judgements.filter((j) => j.areas.find((x) => x.area === a)?.status === "on").length}명</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div>
+        {AREA_IDS.map((a) => {
+          const n = judgements.filter((j) => j.areas.find((x) => x.area === a)?.status === "on").length;
+          return (
+            <div key={a} className="bar-row">
+              <span>{AREA_LABEL[a]}</span>
+              <span className="bar" aria-hidden="true">
+                <span style={{ width: pct(n) }} />
+              </span>
+              <strong>{n}명</strong>
+            </div>
+          );
+        })}
+      </div>
+
       <h3>공정성 점검</h3>
-      <p className="muted small">
-        협의 후보 이상 비율을 집단별로 비교합니다.
-      </p>
+      <p className="muted small">협의 후보 이상 비율을 집단별로 비교합니다.</p>
       <table>
+        <thead>
+          <tr>
+            <th>집단</th>
+            <th>협의 후보 이상 / 인원</th>
+          </tr>
+        </thead>
         <tbody>
           <tr>
             <td>교육복지 대상</td>

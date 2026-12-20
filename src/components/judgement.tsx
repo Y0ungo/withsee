@@ -60,7 +60,7 @@ export function CriteriaView({ j }: { j: StudentJudgement; rules?: Rules }) {
 
 const TIER_LABEL = { school: "교내", office: "교육(지원)청 학생맞춤통합지원센터", community: "지역 기관 (센터를 통해 연계)" };
 
-export function RecommendationsView({ recs, j }: { recs: Recommendation[]; j: StudentJudgement }) {
+export function RecommendationsView({ recs, j, readOnly = false }: { recs: Recommendation[]; j: StudentJudgement; readOnly?: boolean }) {
   if (!recs.length) return <p className="muted">추천할 지원이 없습니다.</p>;
   const tiers = (["school", "office", "community"] as const).filter((t) => recs.some((r) => r.tier === t));
   return (
@@ -76,7 +76,7 @@ export function RecommendationsView({ recs, j }: { recs: Recommendation[]; j: St
                   <strong>{r.name}</strong>
                   {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
                   <span className="because">{r.because}</span>
-                  {!r.alreadyReceiving && <RecFeedbackButtons studentId={j.studentId} rec={r} />}
+                  {!readOnly && !r.alreadyReceiving && <RecFeedbackButtons studentId={j.studentId} rec={r} />}
                 </li>
               ))}
           </ol>

@@ -22,7 +22,7 @@ export function Observe() {
   const [msg, setMsg] = useState("");
   const [area, setArea] = useState<Area | null>(null);
 
-  if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '데이터 불러오기'에서 시연 데이터를 불러오세요.</Empty>;
+  if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '자료 불러오기'에서 시연 자료를 불러오세요.</Empty>;
 
   const crisisWords = findCrisisWords(memo);
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));

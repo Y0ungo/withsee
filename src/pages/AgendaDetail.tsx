@@ -44,12 +44,12 @@ export function AgendaDetail() {
       </div>
       {j.crisis.length > 0 && <Notice tone="warn">고위기 신호: {j.crisis.map((c) => `${c.label}(${c.basis})`).join(", ")}. 수시 협의회 대상입니다.</Notice>}
 
-      <h3>{isAdmin ? "영역별 지표" : `내 영역 신호 (${field.label})`}</h3>
+      <h3>{isAdmin ? "영역별 신호" : `내 영역 신호 (${field.label})`}</h3>
       <AreasView j={j} rules={rules} onlyAreas={isAdmin ? undefined : field.areas} />
       <CriteriaView j={j} rules={rules} />
 
       <h3>학교 내 자원</h3>
-      <label className="block">
+      <label className="check-row">
         <input
           type="checkbox"
           checked={!!marks.schoolResourceLacking}
@@ -130,7 +130,7 @@ export function AgendaDetail() {
             <>
               <h4>확정한 지원</h4>
               {recs.map((r) => (
-                <label key={r.resourceId} className="block">
+                <label key={r.resourceId} className="check-row">
                   <input
                     type="checkbox"
                     checked={a.decidedSupports.includes(r.resourceId)}
@@ -142,10 +142,10 @@ export function AgendaDetail() {
                       })
                     }
                   />{" "}
-                  {r.name} <span className="small muted">({r.tier === "school" ? "교내" : r.tier === "office" ? "교육지원청" : "센터를 통해 지역 연계"})</span>
+                  {r.name} <span className="badge muted">{r.tier === "school" ? "교내" : r.tier === "office" ? "교육지원청" : "센터를 통해 지역 연계"}</span>
                 </label>
               ))}
-              <label className="block">
+              <label className="check-row">
                 <input type="checkbox" checked={a.consent} onChange={(e) => update({ consent: e.target.checked })} /> 학생·보호자 동의서
                 확인 (개인정보 수집·이용 동의 포함)
               </label>

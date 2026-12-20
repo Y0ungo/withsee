@@ -15,7 +15,7 @@ export function HomeroomHome() {
       <Empty>
         아직 불러온 자료가 없습니다.{" "}
         <button className="link" onClick={() => dispatch({ type: "go", menu: "import" })}>
-          데이터 불러오기
+          자료 불러오기
         </button>
       </Empty>
     );
@@ -76,7 +76,7 @@ export function HomeroomHome() {
       ) : (
         <div className="cards">
           {candidates.slice(0, MAX_CARDS).map((j) => (
-            <StudentCard key={j.studentId} j={j} onOpen={() => open(j.studentId)} />
+            <StudentCard key={j.studentId} j={j} simple onOpen={() => open(j.studentId)} />
           ))}
         </div>
       )}

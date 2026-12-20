@@ -135,7 +135,7 @@ export type Level = "crisis" | "referral" | "candidate" | "single" | "none";
 
 /** 사람이 남긴 표시 (담임·담당자·관리자) */
 export interface HumanMarks {
-  verdict?: "agree" | "disagree"; // 담임 확인
+  verdict?: "agree" | "disagree" | "watch"; // 담임 답: 협의 요청=agree, 해당 없음=disagree, 더 지켜보기=watch
   noImprovement?: boolean;
   classImpact?: boolean;
   other?: string[]; // 기타 O 사유

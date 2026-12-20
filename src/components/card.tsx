@@ -47,7 +47,18 @@ export function RecFeedbackButtons({ studentId, rec }: { studentId: string; rec:
   );
 }
 
-export function StudentCard({ j, onOpen, children }: { j: StudentJudgement; onOpen?: () => void; children?: React.ReactNode }) {
+export function StudentCard({
+  j,
+  onOpen,
+  children,
+  simple = false,
+}: {
+  j: StudentJudgement;
+  onOpen?: () => void;
+  children?: React.ReactNode;
+  /** 담임용 간단 카드: 상태·영역·이유와 [살펴보기]만 (추천 지원 평가는 협의 참여자가 한다, 학교용 14쪽) */
+  simple?: boolean;
+}) {
   const { state } = useStore();
   const { byId } = useStudents();
   const s = byId.get(j.studentId);
@@ -60,7 +71,7 @@ export function StudentCard({ j, onOpen, children }: { j: StudentJudgement; onOp
       <header>
         <LevelBadge level={j.level} />
         <strong className="card-name">{studentLabel(s)}</strong>
-        {onOpen && (
+        {onOpen && !simple && (
           <button className="mini" onClick={onOpen}>
             자세히
           </button>
@@ -68,8 +79,10 @@ export function StudentCard({ j, onOpen, children }: { j: StudentJudgement; onOp
       </header>
       <AreaChips j={j} />
       <p className="reason">{reasonLine(j)}</p>
-      {receiving.length > 0 && <p className="meta">이미 받는 지원: {receiving.map((r) => r.name).join(", ")}</p>}
-      {suggested.length > 0 && (
+      {simple && state.agenda[j.studentId] && <p className="meta">✓ {state.agenda[j.studentId].requestedAt} 협의 요청함</p>}
+      {simple && !state.agenda[j.studentId] && state.marks[j.studentId]?.verdict === "watch" && <p className="meta">더 지켜보는 중</p>}
+      {!simple && receiving.length > 0 && <p className="meta">이미 받는 지원: {receiving.map((r) => r.name).join(", ")}</p>}
+      {!simple && suggested.length > 0 && (
         <ul className="recs">
           {suggested.map((r) => (
             <li key={r.resourceId}>
@@ -83,6 +96,11 @@ export function StudentCard({ j, onOpen, children }: { j: StudentJudgement; onOp
         </ul>
       )}
       {children}
+      {simple && onOpen && (
+        <button className="secondary card-cta" onClick={onOpen}>
+          살펴보기
+        </button>
+      )}
     </article>
   );
 }
