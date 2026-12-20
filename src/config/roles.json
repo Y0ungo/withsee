@@ -1,0 +1,53 @@
+{
+  "_설명": "역할과 메뉴. 가이드북 학교용 7쪽 구성원별 역할을 옮김. 운영 단계 중 관찰·발견, 통합진단, 통합지원(1~3단계)만 다룬다. 시연에서는 로그인 대신 '역할 바꾸기'로 전환한다.",
+  "roles": [
+    {
+      "id": "teacher", "label": "모든 교사", "who": "교과·보건·영양 교사 등",
+      "sees": "자기가 가르치는 학생의 이름만. 다른 사람의 관찰이나 신호는 못 봄",
+      "menus": [
+        { "id": "observe", "label": "관찰 남기기" },
+        { "id": "myObservations", "label": "내가 남긴 관찰" }
+      ]
+    },
+    {
+      "id": "homeroom", "label": "담임", "who": "학급 담임교사",
+      "sees": "자기 반 학생의 신호와 근거 기록",
+      "menus": [
+        { "id": "home", "label": "살펴볼 학생" },
+        { "id": "import", "label": "데이터 불러오기" },
+        { "id": "student", "label": "학생 상세" },
+        { "id": "observe", "label": "관찰 남기기" }
+      ]
+    },
+    {
+      "id": "specialist", "label": "유관업무 담당자", "who": "상담·복지·기초학력·보건 담당",
+      "sees": "협의 안건에 오른 학생만, 자기 영역 중심으로",
+      "menus": [
+        { "id": "agenda", "label": "내 영역 안건" },
+        { "id": "agendaDetail", "label": "진단 의견·지원 추천" }
+      ]
+    },
+    {
+      "id": "admin", "label": "교감·교장", "who": "논의절차 총괄(교장), 안건 조율(교감)",
+      "sees": "안건에 오른 학생 전체 요약. 학교 전체는 이름 없는 통계만",
+      "menus": [
+        { "id": "alerts", "label": "고위기 경보" },
+        { "id": "agenda", "label": "안건 관리" },
+        { "id": "agendaDetail", "label": "협의 결정" },
+        { "id": "stats", "label": "학교 통계" },
+        { "id": "settings", "label": "설정" }
+      ]
+    }
+  ],
+  "specialistFields": [
+    { "id": "counseling", "label": "상담(Wee클래스)", "areas": ["emotion"] },
+    { "id": "welfare", "label": "교육복지", "areas": ["welfare"] },
+    { "id": "basicLiteracy", "label": "기초학력·학업중단", "areas": ["learning"] },
+    { "id": "health", "label": "보건·학교폭력·특수", "areas": ["health"] }
+  ],
+  "demo": {
+    "_설명": "시연용 가상 신원. 담임은 2학년 3반, 교과교사는 2학년 1~3반을 가르친다고 가정.",
+    "homeroomClass": { "grade": 2, "classNo": 3 },
+    "teacherClasses": [{ "grade": 2, "classNo": 1 }, { "grade": 2, "classNo": 2 }, { "grade": 2, "classNo": 3 }]
+  }
+}

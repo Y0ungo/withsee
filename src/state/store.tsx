@@ -1,0 +1,150 @@
+// 앱 상태. 시연본은 서버 없이 이 브라우저(localStorage)에만 저장한다.
+// 실제 학교에서 여러 사람이 같은 기록을 보려면 학교·교육청 서버가 필요하다 (README '향후 과제').
+import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { BASE_RULES, applyOverrides, type Overrides, type Rules } from "../config";
+import { judgeAll } from "../engine/judge";
+import type {
+  AgendaItem,
+  Dataset,
+  HumanMarks,
+  Observation,
+  Role,
+  SpecialistField,
+  StudentJudgement,
+} from "../types";
+import { emptyDataset } from "../types";
+
+export interface AppState {
+  role: Role | null;
+  specialistField: SpecialistField;
+  menu: string;
+  selectedStudent: string | null;
+  asOf: string;
+  data: Dataset;
+  loadedFiles: string[];
+  marks: Record<string, HumanMarks>;
+  agenda: Record<string, AgendaItem>;
+  overrides: Overrides;
+}
+
+type Action =
+  | { type: "setRole"; role: Role | null }
+  | { type: "setField"; field: SpecialistField }
+  | { type: "go"; menu: string; student?: string | null }
+  | { type: "setAsOf"; asOf: string }
+  | { type: "loadData"; data: Dataset; files: string[] }
+  | { type: "addObservation"; obs: Observation }
+  | { type: "updateObservation"; obs: Observation }
+  | { type: "mark"; studentId: string; patch: Partial<HumanMarks> }
+  | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
+  | { type: "updateAgenda"; studentId: string; patch: Partial<AgendaItem> }
+  | { type: "setOverrides"; overrides: Overrides }
+  | { type: "reset" };
+
+const STORE_KEY = "withsee.state.v1";
+const today = () => new Date().toISOString().slice(0, 10);
+
+const initial = (): AppState => ({
+  role: null,
+  specialistField: "counseling",
+  menu: "",
+  selectedStudent: null,
+  asOf: today(),
+  data: emptyDataset(),
+  loadedFiles: [],
+  marks: {},
+  agenda: {},
+  overrides: {},
+});
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return { ...initial(), ...JSON.parse(raw) };
+  } catch {
+    /* 저장된 값이 깨졌으면 새로 시작 */
+  }
+  return initial();
+}
+
+function reducer(s: AppState, a: Action): AppState {
+  switch (a.type) {
+    case "setRole":
+      return { ...s, role: a.role, menu: "", selectedStudent: null };
+    case "setField":
+      return { ...s, specialistField: a.field };
+    case "go":
+      return { ...s, menu: a.menu, selectedStudent: a.student === undefined ? s.selectedStudent : a.student };
+    case "setAsOf":
+      return { ...s, asOf: a.asOf };
+    case "loadData":
+      return { ...s, data: a.data, loadedFiles: a.files };
+    case "addObservation":
+      return { ...s, data: { ...s.data, observations: [...s.data.observations, a.obs] } };
+    case "updateObservation":
+      return {
+        ...s,
+        data: { ...s.data, observations: s.data.observations.map((o) => (o.obsId === a.obs.obsId ? a.obs : o)) },
+      };
+    case "mark":
+      return { ...s, marks: { ...s.marks, [a.studentId]: { ...s.marks[a.studentId], ...a.patch } } };
+    case "requestAgenda": {
+      if (s.agenda[a.studentId]) return s;
+      const item: AgendaItem = {
+        studentId: a.studentId,
+        requestedAt: s.asOf,
+        requestedBy: a.by,
+        urgent: a.urgent,
+        status: "requested",
+        opinions: [],
+        decidedSupports: [],
+        consent: false,
+        supportLog: [],
+      };
+      return { ...s, agenda: { ...s.agenda, [a.studentId]: item } };
+    }
+    case "updateAgenda":
+      return { ...s, agenda: { ...s.agenda, [a.studentId]: { ...s.agenda[a.studentId], ...a.patch } } };
+    case "setOverrides":
+      return { ...s, overrides: a.overrides };
+    case "reset":
+      return { ...initial(), role: s.role };
+  }
+}
+
+interface Ctx {
+  state: AppState;
+  dispatch: (a: Action) => void;
+  rules: Rules;
+  judgements: StudentJudgement[];
+  judgementOf: (id: string) => StudentJudgement | undefined;
+}
+
+const StoreContext = createContext<Ctx | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, undefined, load);
+
+  useEffect(() => {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }, [state]);
+
+  const rules = useMemo(() => applyOverrides(BASE_RULES, state.overrides), [state.overrides]);
+  const judgements = useMemo(
+    () => judgeAll({ data: state.data, rules, asOf: state.asOf, marks: state.marks }),
+    [state.data, rules, state.asOf, state.marks],
+  );
+  const byId = useMemo(() => new Map(judgements.map((j) => [j.studentId, j])), [judgements]);
+
+  const value = useMemo(
+    () => ({ state, dispatch, rules, judgements, judgementOf: (id: string) => byId.get(id) }),
+    [state, rules, judgements, byId],
+  );
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore(): Ctx {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error("StoreProvider 밖에서 useStore를 썼습니다.");
+  return ctx;
+}

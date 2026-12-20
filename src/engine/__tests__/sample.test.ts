@@ -1,0 +1,117 @@
+// 가상 학급 데이터로 판단 규칙이 설계안대로 동작하는지 확인한다.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { BASE_RULES, RESOURCES, applyOverrides } from "../../config";
+import { CSV_SCHEMAS, mergeInto, parseCsv } from "../../data/csv";
+import { emptyDataset, type Dataset } from "../../types";
+import { judgeAll, judgeStudent } from "../judge";
+import { recommend } from "../recommend";
+
+const AS_OF = "2026-12-18";
+
+function loadSample(): Dataset {
+  let data = emptyDataset();
+  for (const schema of CSV_SCHEMAS) {
+    const text = readFileSync(join(__dirname, "../../../public/sample", schema.file), "utf8");
+    const res = parseCsv(schema, text);
+    expect(res.errors).toEqual([]);
+    data = mergeInto(data, res);
+  }
+  return data;
+}
+
+const data = loadSample();
+const input = { data, rules: BASE_RULES, asOf: AS_OF };
+const judge = (id: string, marks = {}) =>
+  judgeStudent(data.students.find((s) => s.id === id)!, { ...input, marks: { [id]: marks } });
+
+describe("가상 학급 판단", () => {
+  it("30명을 모두 불러온다", () => {
+    expect(data.students).toHaveLength(30);
+  });
+
+  it("서연(S2318): 고위기 신호는 즉시 확인으로 가고 맨 앞에 온다", () => {
+    const j = judge("S2318");
+    expect(j.level).toBe("crisis");
+    expect(j.crisis.map((c) => c.id)).toContain("R2");
+    expect(judgeAll(input)[0].studentId).toBe("S2318");
+  });
+
+  it("민준(S2307): 학습·진로와 복지가 여러 주 겹쳐 논의 후보가 된다", () => {
+    const j = judge("S2307");
+    const on = j.areas.filter((a) => a.status === "on").map((a) => a.area);
+    expect(on).toEqual(expect.arrayContaining(["learning", "welfare"]));
+    expect(j.criteria.persistence.value).toBe(true);
+    expect(j.criteria.complexity.value).toBe(true);
+    expect(j.level).toBe("candidate");
+  });
+
+  it("민준: '학교 내 자원 부족'을 표시하면 교육(지원)청 의뢰 검토가 되고 센터·지역 열이 열린다", () => {
+    const j = judge("S2307", { schoolResourceLacking: true });
+    expect(j.level).toBe("referral");
+    const recs = recommend(j, data, RESOURCES, AS_OF, { schoolResourceLacking: true });
+    expect(recs.some((r) => r.tier === "office")).toBe(true);
+    expect(recs.filter((r) => r.tier === "community").every((r) => r.viaCenter)).toBe(true);
+  });
+
+  it("하은(S2325): 이미 받는 Wee클래스는 '이미 받는 중'으로 표시되고, 정서 지원이 먼저 나온다", () => {
+    const j = judge("S2325");
+    expect(j.level).toBe("candidate");
+    const recs = recommend(j, data, RESOURCES, AS_OF);
+    expect(recs[0].area).toBe("emotion");
+    expect(recs.find((r) => r.resourceId === "wee_class")?.alreadyReceiving).toBe(true);
+    // 논의 후보 단계에서는 교내 자원만
+    expect(recs.every((r) => r.tier === "school")).toBe(true);
+  });
+
+  it("지호(S2312): 한 영역만 켜지면 기존 단일 사업", () => {
+    expect(judge("S2312").level).toBe("single");
+  });
+
+  it("현우(S2309): 보건실 방문만 있으면 단일 사업이고, 보건 상담은 단독으로 추천하지 않는다", () => {
+    const j = judge("S2309");
+    expect(j.level).toBe("single");
+    expect(recommend(j, data, RESOURCES, AS_OF)).toEqual([]);
+  });
+
+  it("수아(S2321): 교육급여 수급 사실만으로는 신호가 켜지지 않는다", () => {
+    const j = judge("S2321");
+    expect(j.areas.find((a) => a.area === "welfare")?.status).toBe("off");
+  });
+
+  it("도윤(S2303): 기준 미만의 지각은 신호가 아니다", () => {
+    expect(judge("S2303").level).toBe("none");
+  });
+
+  it("기타 사유(O)를 지정하면 논의 후보가 된다", () => {
+    expect(judge("S2315", { other: ["이주배경·북한배경 적응"] }).level).toBe("candidate");
+  });
+
+  it("설정에서 기준값을 바꾸면 판단이 바뀐다", () => {
+    const strict = applyOverrides(BASE_RULES, { "L2.0.min": 10, "L3.0.min": 10, "L3.1.min": 10 });
+    const j = judgeStudent(data.students.find((s) => s.id === "S2307")!, { data, rules: strict, asOf: AS_OF });
+    expect(j.areas.find((a) => a.area === "learning")?.status).toBe("off");
+  });
+
+  it("모든 지표와 추천 행에 가이드북 근거가 있다", () => {
+    for (const ind of BASE_RULES.indicators) expect(ind.source).toMatch(/(학교용|교육청용) \d+쪽/);
+    for (const row of RESOURCES.rows) expect(row.source).toMatch(/(학교용|교육청용) \d+쪽/);
+  });
+});
+
+import { indicatorFeedback } from "../feedback";
+describe("교사 피드백 집계", () => {
+  it("'아님' 표시가 켜진 지표별로 모인다", () => {
+    const js = judgeAll({ ...input, marks: { S2307: { verdict: "disagree" } } });
+    const fb = indicatorFeedback(js, { S2307: { verdict: "disagree" } });
+    expect(fb.find((f) => f.id === "L2")?.disagree).toBe(1);
+  });
+});
+
+describe("중복 지원 방지", () => {
+  it("민준: 이미 받는 교육급여는 '이미 받는 중'으로 표시된다", () => {
+    const recs = recommend(judge("S2307"), data, RESOURCES, AS_OF);
+    expect(recs.find((r) => r.resourceId === "edu_benefit")?.alreadyReceiving).toBe(true);
+  });
+});

@@ -1,0 +1,186 @@
+// 함께봄의 기본 자료형.
+// 학생은 모두 임시번호(id)로 다루고, 이름은 화면에 보여 줄 때만 붙인다.
+
+/** 가이드북(학교용 3쪽)의 4개 지원 영역 */
+export type Area = "learning" | "emotion" | "health" | "welfare";
+export const AREA_IDS: Area[] = ["learning", "emotion", "health", "welfare"];
+
+export type Role = "teacher" | "homeroom" | "specialist" | "admin";
+export type SpecialistField = "counseling" | "welfare" | "basicLiteracy" | "health";
+
+// ---------- 입력 자료 (CSV 한 파일 = 아래 배열 하나) ----------
+
+export interface Student {
+  id: string; // 임시번호
+  grade: number;
+  classNo: number;
+  number: number;
+  name: string; // 가명. 외부 AI로는 보내지 않는다.
+  flags: string[]; // 학적 표시: 전입, 이주배경, 북한배경, 특수교육대상, 경계선지능선별, 의학적진단
+}
+
+export interface AttendanceRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  kind: "결석" | "지각" | "조퇴" | "결과";
+  reason: "질병" | "미인정" | "기타" | "출석인정";
+}
+
+export interface AssessmentRecord {
+  id: string;
+  basicLiteracy: "도달" | "미도달" | "미응시";
+  emotionalScreening: "정상" | "관심군" | "우선관리군" | "미응시";
+}
+
+export interface AssignmentMissing {
+  id: string;
+  date: string;
+  subject: string;
+}
+
+export interface HealthVisit {
+  id: string;
+  date: string;
+}
+
+export interface ViolenceCase {
+  id: string;
+  date: string;
+  role: "가해" | "피해" | "관련";
+}
+
+export interface WelfareRecord {
+  id: string;
+  type: string; // 교육급여, 교육비지원, 급식지원 등 (금액은 받지 않음)
+}
+
+export interface SupportRecord {
+  id: string;
+  resourceId: string; // config/resources.json의 자원 id
+  start: string;
+  end?: string;
+}
+
+export interface Observation {
+  obsId: string;
+  id: string;
+  date: string;
+  authorRole: string; // 담임, 교과, 보건, 영양, 상담, 복지
+  tag: string; // config/observation-tags.json의 id. 메모만 쓰면 "memo"
+  note?: string;
+  /** 생성형 AI가 메모에서 제안한 관찰 태그. 교사가 확인해야 tag에 반영된다. */
+  aiSuggestion?: { tags: string[]; reason: string };
+}
+
+export interface Dataset {
+  students: Student[];
+  attendance: AttendanceRecord[];
+  assessments: AssessmentRecord[];
+  assignments: AssignmentMissing[];
+  healthVisits: HealthVisit[];
+  violence: ViolenceCase[];
+  welfare: WelfareRecord[];
+  supports: SupportRecord[];
+  observations: Observation[];
+}
+
+export const emptyDataset = (): Dataset => ({
+  students: [],
+  attendance: [],
+  assessments: [],
+  assignments: [],
+  healthVisits: [],
+  violence: [],
+  welfare: [],
+  supports: [],
+  observations: [],
+});
+
+// ---------- 판단 결과 ----------
+
+export interface IndicatorResult {
+  id: string; // L1, E2 ...
+  area: Area;
+  label: string;
+  on: boolean;
+  /** 근거 한 줄 (켜졌을 때) 또는 확인한 내용 */
+  basis: string;
+  /** 최근 8주 중 이 지표가 켜진 주 (주 시작일) */
+  onWeeks: string[];
+}
+
+export type AreaStatus = "on" | "off" | "unknown";
+
+export interface AreaResult {
+  area: Area;
+  status: AreaStatus; // D(d). unknown = 그 영역 자료가 하나도 없음
+  indicators: IndicatorResult[];
+  onWeeks: string[]; // 영역 지표 중 하나라도 켜진 주
+}
+
+export interface CrisisResult {
+  id: string;
+  label: string;
+  basis: string;
+}
+
+export interface CriterionResult {
+  key: "persistence" | "complexity" | "necessity" | "other";
+  label: string;
+  value: boolean;
+  reasons: string[];
+}
+
+export type Level = "crisis" | "referral" | "candidate" | "single" | "none";
+
+/** 사람이 남긴 표시 (담임·담당자·관리자) */
+export interface HumanMarks {
+  verdict?: "agree" | "disagree"; // 담임 확인
+  noImprovement?: boolean;
+  classImpact?: boolean;
+  other?: string[]; // 기타 O 사유
+  schoolResourceLacking?: boolean; // 담당자·관리자의 '학교 내 자원 없음·부족'
+  memo?: string;
+}
+
+export interface StudentJudgement {
+  studentId: string;
+  areas: AreaResult[];
+  crisis: CrisisResult[];
+  criteria: Record<CriterionResult["key"], CriterionResult>;
+  level: Level;
+  levelReason: string;
+  /** 정렬용: 켜진 영역 수, 신호가 이어진 최장 주 수 */
+  areaCount: number;
+  streakWeeks: number;
+}
+
+export interface Recommendation {
+  rowId: string;
+  resourceId: string;
+  name: string;
+  tier: "school" | "office" | "community";
+  area: Area;
+  law?: string;
+  because: string; // 어떤 지표 때문인지
+  alreadyReceiving: boolean;
+  viaCenter: boolean; // 지역 기관은 센터를 통해 연계
+  source: string; // 가이드북 근거 쪽수
+}
+
+// ---------- 협의(안건) ----------
+
+export type AgendaStatus = "requested" | "selected" | "notSelected";
+
+export interface AgendaItem {
+  studentId: string;
+  requestedAt: string;
+  requestedBy: string;
+  urgent: boolean;
+  status: AgendaStatus;
+  opinions: { field: SpecialistField; text: string; at: string }[];
+  decidedSupports: string[]; // resourceId
+  consent: boolean; // 학생·보호자 동의 확인. 외부 의뢰 전 필수 (법 제11조제3항)
+  supportLog: { field: SpecialistField; text: string; at: string }[];
+  decisionNote?: string;
+}
