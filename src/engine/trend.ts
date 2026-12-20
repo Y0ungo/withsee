@@ -1,7 +1,7 @@
 // 학생 추세 표시와 학교 집계. 판단식은 바꾸지 않고, 이미 계산된 결과를 다르게 보여 주기만 한다.
 //  - 학생 추세: 최근 4주와 그 전 4주에서 신호가 켜진 주 수를 비교한다.
-//  - 학교 집계: 학년·영역별로 신호가 켜진 학생 수와 월별 추이. 이름 없이 숫자만, 5명 미만 칸은 가린다.
-//    근거: 학교용 15쪽 ➍ '학교 현안(특정 학년에서 반복 등)'. 가리는 기준 5명은 가이드북에 수치가 없어 설정 가능한 기본값이다.
+//  - 학교 집계: 학년·영역별로 신호가 켜진 학생 수와 월별 추이. 이름 없이 숫자만, 기본값 미만 칸은 가린다.
+//    근거: 학교용 15쪽 ➍ '학교 현안(특정 학년에서 반복 등)'. 가리는 기준(기본 3명)은 가이드북에 수치가 없어 설정 가능한 기본값이다.
 import type { Rules } from "../config";
 import type { Area, Dataset, HumanMarks, Student, StudentJudgement } from "../types";
 import { AREA_IDS } from "../types";
@@ -24,7 +24,7 @@ export function trendOf(j: StudentJudgement, asOf: string): Trend | null {
   return recent > before ? "up" : recent < before ? "down" : "same";
 }
 
-/** 5명 미만이면 숫자를 가린다 (null). */
+/** 기본값(3명) 미만이면 숫자를 가린다 (null). */
 export function maskSmall(n: number, min: number): number | null {
   return n < min ? null : n;
 }
