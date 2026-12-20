@@ -1,13 +1,15 @@
-// 담임 홈: 이번 주 살펴볼 학생.
-// 순서는 점수 대신 결정 규칙의 순서 (즉시 확인 → 논의 후보: 겹친 영역 많은 순, 같으면 이어진 주 긴 순 → 단일 사업).
-import { useState } from "react";
+// 담임 첫 화면: 우리 반 살펴볼 학생.
+// 설계안 '교사 화면 설계': 맨 위 즉시 확인 띠는 있을 때만, 협의 후보 카드 최대 5개, 나머지 명단은 접어 둔다.
+// 순서는 점수 대신 결정 규칙의 순서 (즉시 확인 → 협의 후보: 겹친 영역 많은 순, 같으면 이어진 주 긴 순 → 단일 사업).
 import { useStore } from "../state/store";
+import { StudentCard, reasonLine } from "../components/card";
 import { AreaChips, Empty, LevelBadge, Source, useStudents } from "../components/ui";
+
+const MAX_CARDS = 5;
 
 export function HomeroomHome() {
   const { state, dispatch, judgements, rules } = useStore();
   const { homeroom, byId } = useStudents();
-  const [showAll, setShowAll] = useState(false);
   if (!homeroom.length)
     return (
       <Empty>
@@ -18,56 +20,82 @@ export function HomeroomHome() {
       </Empty>
     );
   const mine = new Set(homeroom.map((s) => s.id));
-  const list = judgements.filter((j) => mine.has(j.studentId) && (showAll || j.level !== "none"));
-  const focus = list.filter((j) => ["crisis", "referral", "candidate"].includes(j.level)).length;
+  const list = judgements.filter((j) => mine.has(j.studentId));
+  const crisis = list.filter((j) => j.level === "crisis");
+  const candidates = list.filter((j) => j.level === "candidate" || j.level === "referral");
+  const single = list.filter((j) => j.level === "single");
+  const open = (id: string) => dispatch({ type: "go", menu: "student", student: id });
 
   return (
     <section>
-      <h2>살펴볼 학생</h2>
-      <p>
-        우리 반 {homeroom.length}명 중 <strong>{focus}명</strong>을 먼저 살펴보세요. 기준일 {state.asOf}.{" "}
+      <h2>우리 반 살펴볼 학생</h2>
+      <p className="muted small">
+        기준일 {state.asOf}. 함께봄은 순서와 근거만 보여 주고, 협의에 올릴지는 담임이 정합니다.{" "}
         <Source>
-          {rules.decision.levels.crisis.label}: {rules.decision.levels.crisis.source} / {rules.decision.levels.candidate.label}:{" "}
-          {rules.decision.levels.candidate.source} / {rules.decision.levels.single.label}: {rules.decision.levels.single.source}. 점수를 매기지
-          않고 규칙 한 줄로 순서를 설명합니다.
+          순서: {rules.decision.levels.crisis.label} → 협의 후보(겹친 영역이 많은 순, 같으면 신호가 이어진 주가 긴 순) → {rules.decision.levels.single.label}. 점수를
+          매기지 않습니다. 근거: {rules.decision.levels.candidate.source}
         </Source>
       </p>
-      <label className="small">
-        <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> 신호 없는 학생도 보기
-      </label>
-      <table>
-        <thead>
-          <tr>
-            <th>학생</th>
-            <th>함께봄 제안</th>
-            <th>영역</th>
-            <th>이유</th>
-            <th>담임 확인</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((j) => {
-            const s = byId.get(j.studentId)!;
-            const v = state.marks[j.studentId]?.verdict;
-            return (
-              <tr key={j.studentId} className="clickable" onClick={() => dispatch({ type: "go", menu: "student", student: j.studentId })}>
-                <td>
-                  {s.number}번 {s.name}
-                </td>
-                <td>
-                  <LevelBadge level={j.level} />
-                </td>
-                <td>
-                  <AreaChips j={j} />
-                </td>
-                <td className="small">{j.levelReason}</td>
-                <td className="small">{v === "agree" ? "맞음" : v === "disagree" ? "아님" : "-"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {list.length === 0 && <Empty>켜진 신호가 있는 학생이 없습니다.</Empty>}
+
+      {crisis.length > 0 && (
+        <div className="crisis-strip" role="alert">
+          <strong>⚠ 즉시 확인</strong>
+          {crisis.map((j) => (
+            <button key={j.studentId} className="link" onClick={() => open(j.studentId)}>
+              {byId.get(j.studentId)?.name}: {reasonLine(j)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <h3>협의 후보 {candidates.length > 0 && <span className="muted small">({Math.min(candidates.length, MAX_CARDS)}명)</span>}</h3>
+      {candidates.length === 0 ? (
+        <p className="muted">지금은 협의 후보가 없습니다.</p>
+      ) : (
+        <div className="cards">
+          {candidates.slice(0, MAX_CARDS).map((j) => (
+            <StudentCard key={j.studentId} j={j} onOpen={() => open(j.studentId)} />
+          ))}
+        </div>
+      )}
+      {candidates.length > MAX_CARDS && <p className="small muted">나머지 {candidates.length - MAX_CARDS}명은 아래 전체 명단에 있습니다.</p>}
+
+      <details>
+        <summary>기존 단일 사업으로 지원할 학생 ({single.length}명)</summary>
+        <ul>
+          {single.map((j) => (
+            <li key={j.studentId}>
+              <button className="link" onClick={() => open(j.studentId)}>
+                {byId.get(j.studentId)?.number}번 {byId.get(j.studentId)?.name}
+              </button>{" "}
+              <span className="small">{reasonLine(j)}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <details>
+        <summary>전체 명단 ({list.length}명)</summary>
+        <table>
+          <tbody>
+            {[...list]
+              .sort((a, b) => byId.get(a.studentId)!.number - byId.get(b.studentId)!.number)
+              .map((j) => (
+                <tr key={j.studentId} className="clickable" onClick={() => open(j.studentId)}>
+                  <td>
+                    {byId.get(j.studentId)?.number}번 {byId.get(j.studentId)?.name}
+                  </td>
+                  <td>
+                    <LevelBadge level={j.level} />
+                  </td>
+                  <td>
+                    <AreaChips j={j} />
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </details>
     </section>
   );
 }

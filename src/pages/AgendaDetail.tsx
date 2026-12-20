@@ -115,15 +115,22 @@ export function AgendaDetail() {
           <p className="small muted">
             지원대상학생 선정과 지원 여부는 학교 구성원 간 협의로 결정합니다 (학교용 14쪽). 함께봄은 기록만 합니다.
           </p>
-          <div className="row">
-            <button className={a.status === "selected" ? "primary" : "secondary"} onClick={() => update({ status: "selected" })}>
-              지원대상 선정
-            </button>
-            <button className={a.status === "notSelected" ? "primary" : "secondary"} onClick={() => update({ status: "notSelected" })}>
-              미선정 (기존 절차로)
-            </button>
+          <div className="decision">
+            {(
+              [
+                ["selected", "선정"],
+                ["single", "단일 사업"],
+                ["referral", "의뢰 검토"],
+                ["hold", "보류"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} className={a.status === id ? "primary" : "secondary"} onClick={() => update({ status: a.status === id ? "requested" : id })}>
+                {a.status === id ? "✓ " : ""}
+                {label}
+              </button>
+            ))}
           </div>
-          {a.status === "selected" && (
+          {(a.status === "selected" || a.status === "referral") && (
             <>
               <h4>확정한 지원</h4>
               {recs.map((r) => (
@@ -161,7 +168,7 @@ export function AgendaDetail() {
         </>
       )}
 
-      <h3>협의 자료 초안</h3>
+      <h3>{isAdmin ? "회의록·의뢰 자료 초안" : "협의 자료 초안"}</h3>
       <CaseSummaryView student={s} j={j} recs={recs} />
     </section>
   );

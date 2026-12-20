@@ -8,6 +8,7 @@ import type {
   Dataset,
   HumanMarks,
   Observation,
+  RecFeedback,
   Role,
   SpecialistField,
   StudentJudgement,
@@ -25,6 +26,8 @@ export interface AppState {
   marks: Record<string, HumanMarks>;
   agenda: Record<string, AgendaItem>;
   overrides: Overrides;
+  /** 추천별 교사 피드백. 키: 학생id:자원id */
+  recFeedback: Record<string, RecFeedback>;
 }
 
 type Action =
@@ -39,6 +42,7 @@ type Action =
   | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
   | { type: "updateAgenda"; studentId: string; patch: Partial<AgendaItem> }
   | { type: "setOverrides"; overrides: Overrides }
+  | { type: "recFeedback"; key: string; value: RecFeedback | null }
   | { type: "reset" };
 
 const STORE_KEY = "withsee.state.v1";
@@ -55,6 +59,7 @@ const initial = (): AppState => ({
   marks: {},
   agenda: {},
   overrides: {},
+  recFeedback: {},
 });
 
 function load(): AppState {
@@ -105,6 +110,12 @@ function reducer(s: AppState, a: Action): AppState {
     }
     case "updateAgenda":
       return { ...s, agenda: { ...s.agenda, [a.studentId]: { ...s.agenda[a.studentId], ...a.patch } } };
+    case "recFeedback": {
+      const next = { ...s.recFeedback };
+      if (a.value) next[a.key] = a.value;
+      else delete next[a.key];
+      return { ...s, recFeedback: next };
+    }
     case "setOverrides":
       return { ...s, overrides: a.overrides };
     case "reset":

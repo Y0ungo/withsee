@@ -1,7 +1,8 @@
 // 관찰 남기기: 학생을 고르고 눈에 띈 항목 버튼을 누르면 끝. 한 줄 메모는 선택.
 // 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」. 매번 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
 import { useState } from "react";
-import { OBSERVATION_TAGS, findCrisisWords } from "../config";
+import { AREA_LABEL, OBSERVATION_TAGS, findCrisisWords } from "../config";
+import { AREA_IDS, type Area } from "../types";
 import { aiEnabled, classifyMemo } from "../ai/claude";
 import { useStore } from "../state/store";
 import { Empty, Notice, Source, useStudents } from "../components/ui";
@@ -19,6 +20,7 @@ export function Observe() {
   const [ai, setAi] = useState<{ tags: string[]; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [area, setArea] = useState<Area | null>(null);
 
   if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '데이터 불러오기'에서 시연 데이터를 불러오세요.</Empty>;
 
@@ -63,13 +65,11 @@ export function Observe() {
     setAi(null);
   }
 
-  const places = [...new Set(OBSERVATION_TAGS.filter((t) => !t.crisis).map((t) => t.place))];
-
   return (
     <section>
       <h2>관찰 남기기</h2>
       <p className="muted">
-        눈에 띄는 일이 있을 때만 남깁니다. 판단어보다 본 사실을 고르세요.{" "}
+        학생 → 영역 → 본 것 → 저장. 눈에 띄는 일이 있을 때만 남기고, 판단어보다 본 사실을 고르세요.{" "}
         <Source>가이드북 학교용 13쪽 「주요 관찰 항목(예시)」. "위 자료는 관찰을 위한 참고항목으로, 체크리스트 등 불필요한 서류 절차 지양"</Source>
       </p>
 
@@ -95,16 +95,30 @@ export function Observe() {
         </label>
       </div>
 
-      {places.map((p) => (
-        <div key={p} className="tag-group">
-          <span className="tag-place">{p}</span>
-          {OBSERVATION_TAGS.filter((t) => t.place === p && !t.crisis).map((t) => (
+      <div className="tag-group">
+        <span className="tag-place">영역</span>
+        {AREA_IDS.map((a) => (
+          <button key={a} className={`tag area-btn ${area === a ? "on" : ""}`} onClick={() => setArea(area === a ? null : a)}>
+            {AREA_LABEL[a]}
+          </button>
+        ))}
+      </div>
+      {area && (
+        <div className="tag-group">
+          <span className="tag-place">본 것</span>
+          {OBSERVATION_TAGS.filter((t) => t.area === area && !t.crisis).map((t) => (
             <button key={t.id} className={`tag ${picked.includes(t.id) ? "on" : ""}`} onClick={() => toggle(t.id)}>
               {t.label}
+              <span className="small muted"> · {t.place}</span>
             </button>
           ))}
         </div>
-      ))}
+      )}
+      {picked.length > 0 && (
+        <p className="small">
+          고른 항목: {picked.map((id) => OBSERVATION_TAGS.find((t) => t.id === id)?.label).join(", ")}
+        </p>
+      )}
       <div className="tag-group crisis">
         <span className="tag-place">고위기 (즉시 알림)</span>
         {OBSERVATION_TAGS.filter((t) => t.crisis).map((t) => (

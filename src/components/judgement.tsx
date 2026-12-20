@@ -4,6 +4,7 @@ import { buildCaseSummary, summaryToText } from "../engine/summary";
 import { useStore } from "../state/store";
 import type { Area, Recommendation, Student, StudentJudgement } from "../types";
 import { LevelBadge, Source } from "./ui";
+import { RecFeedbackButtons } from "./card";
 
 export function AreasView({ j, rules, onlyAreas }: { j: StudentJudgement; rules: Rules; onlyAreas?: Area[] }) {
   const areas = onlyAreas ? j.areas.filter((a) => onlyAreas.includes(a.area)) : j.areas;
@@ -79,6 +80,7 @@ export function RecommendationsView({ recs, j }: { recs: Recommendation[]; j: St
                   {r.law && <span className="small muted"> ({r.law})</span>}
                   {r.alreadyReceiving && <span className="badge">이미 받는 중</span>}
                   <span className="small"> ← {r.because}</span> <Source>{r.source}</Source>
+                  {!r.alreadyReceiving && <RecFeedbackButtons studentId={j.studentId} rec={r} />}
                 </li>
               ))}
           </ol>

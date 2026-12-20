@@ -170,7 +170,11 @@ export interface Recommendation {
 
 // ---------- 협의(안건) ----------
 
-export type AgendaStatus = "requested" | "selected" | "notSelected";
+/** 협의 결정: 대기 / 선정 / 기존 단일 사업 / 교육(지원)청 의뢰 검토 / 보류 */
+export type AgendaStatus = "requested" | "selected" | "single" | "referral" | "hold";
+
+/** 추천 하나에 대한 교사 피드백. 저장만 하고 판단에는 쓰지 않는다. */
+export type RecFeedback = "agree" | "disagree" | "later";
 
 export interface AgendaItem {
   studentId: string;
@@ -183,4 +187,6 @@ export interface AgendaItem {
   consent: boolean; // 학생·보호자 동의 확인. 외부 의뢰 전 필수 (법 제11조제3항)
   supportLog: { field: SpecialistField; text: string; at: string }[];
   decisionNote?: string;
+  /** 유관업무 담당자가 '지원 중'으로 표시한 분야 */
+  supportingFields?: SpecialistField[];
 }

@@ -115,7 +115,7 @@ export function StudentDetail() {
       <h3>협의 요청</h3>
       {agenda ? (
         <p>
-          {agenda.requestedAt}에 협의를 요청했습니다. 현재 상태: {agenda.status === "requested" ? "안건 대기" : agenda.status === "selected" ? "지원대상 선정" : "미선정"}
+          {agenda.requestedAt}에 협의를 요청했습니다. 현재 상태: {{ requested: "협의 대기", selected: "지원대상 선정", single: "기존 단일 사업", referral: "교육(지원)청 의뢰 검토", hold: "보류" }[agenda.status]}
         </p>
       ) : (
         <div className="actions">

@@ -7,13 +7,26 @@ import type { Area, Level, Student, StudentJudgement } from "../types";
 export const LEVEL_TEXT: Record<Level, string> = {
   crisis: "즉시 확인",
   referral: "교육(지원)청 의뢰 검토",
-  candidate: "통합지원 논의 후보",
+  candidate: "협의 후보",
   single: "기존 단일 사업",
   none: "신호 없음",
 };
 
+// 색만으로 뜻을 전하지 않도록 아이콘과 글자를 같이 쓴다 (설계안 '교사 화면 설계')
+export const LEVEL_ICON: Record<Level, string> = {
+  crisis: "⚠",
+  referral: "↗",
+  candidate: "●",
+  single: "○",
+  none: "–",
+};
+
 export function LevelBadge({ level }: { level: Level }) {
-  return <span className={`badge level-${level}`}>{LEVEL_TEXT[level]}</span>;
+  return (
+    <span className={`badge level-${level}`}>
+      <span aria-hidden="true">{LEVEL_ICON[level]}</span> {LEVEL_TEXT[level]}
+    </span>
+  );
 }
 
 export function AreaChips({ j }: { j: StudentJudgement }) {
@@ -21,8 +34,8 @@ export function AreaChips({ j }: { j: StudentJudgement }) {
     <span className="chips">
       {j.areas.map((a) => (
         <span key={a.area} className={`chip area-${a.status}`} title={a.status === "unknown" ? "정보 없음" : undefined}>
-          {AREA_LABEL[a.area as Area]}
-          {a.status === "unknown" ? " ?" : ""}
+          <span aria-hidden="true">{a.status === "on" ? "●" : a.status === "unknown" ? "?" : "○"}</span> {AREA_LABEL[a.area as Area]}
+          <span className="sr-only">{a.status === "on" ? " 신호 있음" : a.status === "unknown" ? " 정보 없음" : " 신호 없음"}</span>
         </span>
       ))}
     </span>

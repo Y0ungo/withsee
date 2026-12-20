@@ -120,3 +120,29 @@ tr.changed td { background: var(--warn-soft); }
   .topbar, .side, .foot, .actions, .source button { display: none; }
   .content { padding: 0; }
 }
+
+/* 카드형 첫 화면 (설계안 '교사 화면 설계') */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.card-crisis { border-left-color: var(--danger); }
+.card-referral { border-left-color: #7c3aed; }
+.card-candidate { border-left-color: var(--warn); }
+.card header { display: flex; align-items: center; gap: 6px; }
+.card-name { flex: 1; }
+.reason { margin: 0; font-weight: 500; }
+.recs { list-style: none; padding: 0; margin: 0; }
+.recs li { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 0; border-top: 1px dashed var(--line); font-size: 0.9rem; }
+.fb { display: inline-flex; gap: 4px; align-items: center; margin-left: 6px; }
+button.mini { padding: 1px 8px; font-size: 0.8rem; border-radius: 6px; }
+.fb-done { font-size: 0.8rem; padding: 1px 8px; border-radius: 6px; background: #eee; }
+.fb-agree { background: var(--accent-soft); color: var(--accent); }
+.fb-disagree { background: var(--danger-soft); color: var(--danger); }
+.crisis-strip { display: flex; flex-direction: column; gap: 4px; background: var(--danger-soft); border: 1px solid var(--danger); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+.crisis-strip strong { color: var(--danger); }
+.decision { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+details { margin: 12px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+summary { cursor: pointer; font-weight: 600; }
+.fb { flex-shrink: 0; }
+button.mini, .fb-done { white-space: nowrap; }
+.crisis-strip .link { text-align: left; }
