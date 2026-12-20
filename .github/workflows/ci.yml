@@ -7,6 +7,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 보안 검사 (키·민감 파일)
+        run: bash scripts/check-secrets.sh --history
       - uses: actions/setup-node@v4
         with:
           node-version: 22
