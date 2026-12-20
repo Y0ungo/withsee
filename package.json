@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "sample": "node scripts/generate-sample.mjs"
+    "sample": "node scripts/generate-sample.mjs",
+    "check-secrets": "bash scripts/check-secrets.sh --history"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
