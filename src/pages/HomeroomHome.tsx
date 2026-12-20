@@ -90,16 +90,32 @@ export function HomeroomHome() {
 
       <details>
         <summary>기존 단일 사업으로 지원할 학생 ({single.length}명)</summary>
-        <ul className="obs-list">
-          {single.map((j) => (
-            <li key={j.studentId}>
-              <button className="link" onClick={() => open(j.studentId)}>
-                {byId.get(j.studentId)?.number}번 {byId.get(j.studentId)?.name}
-              </button>{" "}
-              <span className="muted">{reasonLine(j)}</span>
-            </li>
-          ))}
-        </ul>
+        <table>
+          <thead>
+            <tr>
+              <th>학생</th>
+              <th>상태</th>
+              <th>영역</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...single]
+              .sort((x, y) => byId.get(x.studentId)!.number - byId.get(y.studentId)!.number)
+              .map((j) => (
+                <tr key={j.studentId} className="clickable" onClick={() => open(j.studentId)}>
+                  <td>
+                    {byId.get(j.studentId)?.number}번 {byId.get(j.studentId)?.name}
+                  </td>
+                  <td>
+                    <LevelBadge level={j.level} />
+                  </td>
+                  <td>
+                    <AreaChips j={j} />
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
       </details>
 
       <details>
