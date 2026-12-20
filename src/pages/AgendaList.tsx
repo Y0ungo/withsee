@@ -5,13 +5,14 @@
 import { SPECIALIST_FIELDS } from "../config";
 import { useStore } from "../state/store";
 import { StudentCard, reasonLine } from "../components/card";
-import { Empty, Source, useStudents } from "../components/ui";
+import { Empty, useStudents } from "../components/ui";
 import type { AgendaStatus } from "../types";
 
 const DECISIONS: { id: AgendaStatus; label: string; hint: string }[] = [
-  { id: "selected", label: "선정", hint: "지원대상학생으로 선정 (학교용 14쪽)" },
-  { id: "single", label: "단일 사업", hint: "교내 단일사업 지원으로 해결 가능한 경우 기존 절차로 (학교용 14쪽)" },
-  { id: "referral", label: "의뢰 검토", hint: "학교 노력만으로 해결이 어려우면 교육(지원)청 센터 의뢰 검토 (학교용 16쪽)" },
+  // 선정·단일 사업: 학교용 14쪽, 의뢰 검토: 학교용 16쪽
+  { id: "selected", label: "선정", hint: "지원대상학생으로 선정" },
+  { id: "single", label: "단일 사업", hint: "교내 단일사업 지원으로 해결 가능한 경우 기존 절차로" },
+  { id: "referral", label: "의뢰 검토", hint: "학교 노력만으로 해결이 어려우면 교육(지원)청 센터 의뢰 검토" },
   { id: "hold", label: "보류", hint: "추가 관찰 후 다시 논의" },
 ];
 
@@ -34,11 +35,12 @@ export function AgendaList() {
 
   return (
     <section>
-      <h2>{isAdmin ? "협의 안건" : `내 영역 요청 (${field.label})`}</h2>
-      <p className="muted small">
-        담임 등 학교 구성원이 협의를 요청한 학생만 올라옵니다. 교장·교감이 논의절차를 운영하고 관련 교직원이 유동적으로 참여합니다.{" "}
-        <Source>학교용 14쪽 "교장･교감이 학생맞춤통합지원 논의절차 운영, 학생의 학습참여를 어렵게 하는 문제와 관련된 교직원 등이 유동적으로 참여"</Source>
-      </p>
+      {!isAdmin && (
+        <div className="toolbar">
+          <strong>{field.label}</strong>
+          <span className="muted">영역 신호가 있는 안건</span>
+        </div>
+      )}
 
       {crisisNotOnAgenda.length > 0 && (
         <div className="crisis-strip" role="alert">
@@ -69,7 +71,7 @@ export function AgendaList() {
             const supporting = a.supportingFields ?? [];
             return (
               <StudentCard key={a.studentId} j={j} onOpen={() => open(a.studentId)}>
-                <p className="small muted">
+                <p className="meta">
                   {a.urgent ? "긴급 · " : ""}
                   {a.requestedAt} {a.requestedBy} 요청
                 </p>
@@ -114,7 +116,7 @@ export function AgendaList() {
                     </button>
                     <button
                       className={marks.schoolResourceLacking ? "primary" : "secondary"}
-                      title="학교 내 지원할 수 있는 자원이 없거나 부족한 경우 (학교용 16쪽)"
+                      title="학교 내 지원할 수 있는 자원이 없거나 부족한 경우"
                       onClick={() =>
                         dispatch({ type: "mark", studentId: a.studentId, patch: { schoolResourceLacking: !marks.schoolResourceLacking } })
                       }

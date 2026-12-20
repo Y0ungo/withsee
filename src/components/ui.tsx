@@ -1,5 +1,5 @@
 // 여러 화면에서 같이 쓰는 작은 조각들
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AREA_LABEL, DEMO } from "../config";
 import { useStore } from "../state/store";
 import type { Area, Level, Student, StudentJudgement } from "../types";
@@ -42,19 +42,6 @@ export function AreaChips({ j }: { j: StudentJudgement }) {
   );
 }
 
-/** 접었다 펴는 '근거 보기' */
-export function Source({ children, label = "근거 보기" }: { children: ReactNode; label?: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <span className="source">
-      <button type="button" className="link" onClick={() => setOpen(!open)}>
-        {open ? "근거 닫기" : label}
-      </button>
-      {open && <span className="source-body">{children}</span>}
-    </span>
-  );
-}
-
 export function studentLabel(s: Student | undefined, opts: { anonymous?: boolean } = {}) {
   if (!s) return "";
   if (opts.anonymous) return `임시번호 ${s.id}`;
@@ -74,6 +61,6 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>;
 }
 
-export function Notice({ children }: { children: ReactNode }) {
-  return <div className="notice">{children}</div>;
+export function Notice({ children, tone }: { children: ReactNode; tone?: "warn" }) {
+  return <div className={`notice ${tone ?? ""}`}>{children}</div>;
 }

@@ -49,12 +49,9 @@ export function Import() {
 
   return (
     <section>
-      <h2>데이터 불러오기</h2>
-      <p className="muted">
-        새로 모으지 않고 학교에 이미 있는 기록만 씁니다. 이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 받지 않습니다.
-      </p>
-      <div className="actions">
-        <button className="primary" onClick={loadSample}>
+      <Notice>이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 올리지 않습니다.</Notice>
+      <div className="actions panel">
+        <button className="primary large" onClick={loadSample}>
           시연용 가상 학급 불러오기
         </button>
         <label className="file">
@@ -98,9 +95,6 @@ export function Import() {
           ))}
         </tbody>
       </table>
-      <p className="muted small">
-        NEIS에서 내려받은 파일을 이 양식으로 맞춰 올리는 상황을 가정합니다. 실제 내려받기 형식은 학교 시범 적용 때 확인이 필요합니다.
-      </p>
       <button className="link danger-text" onClick={() => dispatch({ type: "reset" })}>
         모든 데이터와 기록 지우기
       </button>

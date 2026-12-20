@@ -5,7 +5,7 @@ import { AREA_LABEL, OBSERVATION_TAGS, findCrisisWords } from "../config";
 import { AREA_IDS, type Area } from "../types";
 import { aiEnabled, classifyMemo } from "../ai/claude";
 import { useStore } from "../state/store";
-import { Empty, Notice, Source, useStudents } from "../components/ui";
+import { Empty, Notice, useStudents } from "../components/ui";
 
 const AUTHORS = ["담임", "교과", "보건", "영양", "상담", "진로", "복지"];
 
@@ -67,12 +67,15 @@ export function Observe() {
 
   return (
     <section>
-      <h2>관찰 남기기</h2>
-      <p className="muted">
-        학생 → 영역 → 본 것 → 저장. 눈에 띄는 일이 있을 때만 남기고, 판단어보다 본 사실을 고르세요.{" "}
-        <Source>가이드북 학교용 13쪽 「주요 관찰 항목(예시)」. "위 자료는 관찰을 위한 참고항목으로, 체크리스트 등 불필요한 서류 절차 지양"</Source>
-      </p>
+      {/* 버튼은 학교용 13쪽 주요 관찰 항목(예시). 고위기 버튼은 교육청용 25쪽 즉시 대응. */}
+      <ol className="steps" aria-label="입력 순서">
+        <li className={sid ? "done" : ""}>학생 고르기</li>
+        <li className={area || picked.length ? "done" : ""}>영역 고르기</li>
+        <li className={picked.length || memo ? "done" : ""}>본 것 누르기</li>
+        <li>저장</li>
+      </ol>
 
+      <div className="panel">
       <div className="row">
         <label>
           학생
@@ -119,24 +122,25 @@ export function Observe() {
           고른 항목: {picked.map((id) => OBSERVATION_TAGS.find((t) => t.id === id)?.label).join(", ")}
         </p>
       )}
+      </div>
+      <div className="panel danger">
       <div className="tag-group crisis">
-        <span className="tag-place">고위기 (즉시 알림)</span>
+        <span className="tag-place danger-text">고위기 (즉시 알림)</span>
         {OBSERVATION_TAGS.filter((t) => t.crisis).map((t) => (
           <button key={t.id} className={`tag danger ${picked.includes(t.id) ? "on" : ""}`} onClick={() => toggle(t.id)}>
             {t.label}
           </button>
         ))}
-        <Source>교육청용 25쪽 "고위기(자해·학대의심·가출 등)의 경우, 즉시 대응". 신고 의무는 교직원에게 있고 함께봄은 절차만 안내합니다.</Source>
       </div>
 
+      </div>
       <label className="block">
         한 줄 메모 (선택)
         <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="예: 요즘 점심에 혼자 있음" />
       </label>
       {crisisWords.length > 0 && (
-        <Notice>
-          메모에 '{crisisWords.join(", ")}' 낱말이 있습니다. 고위기 상황이면 위의 고위기 버튼을 눌러 주세요. (AI 연결과 관계없이 항상
-          확인합니다)
+        <Notice tone="warn">
+          메모에 '{crisisWords.join(", ")}' 낱말이 있습니다. 고위기 상황이면 위의 고위기 버튼을 눌러 주세요.
         </Notice>
       )}
       {memo && aiEnabled() && (

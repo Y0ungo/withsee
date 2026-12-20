@@ -1,6 +1,6 @@
 // 고위기 경보: 고위기 신호(R)가 켜진 학생. 점수 계산 없이 바로 교감·담당자에게 보인다.
 import { useStore } from "../state/store";
-import { Empty, Source, studentLabel, useStudents } from "../components/ui";
+import { Empty, studentLabel, useStudents } from "../components/ui";
 
 export function Alerts() {
   const { state, dispatch, judgements } = useStore();
@@ -8,11 +8,7 @@ export function Alerts() {
   const list = judgements.filter((j) => j.level === "crisis");
   return (
     <section>
-      <h2>고위기 경보</h2>
-      <p className="muted small">
-        자해·학대의심·가출·학교폭력 긴급 상황은 분석 없이 바로 보여 줍니다. 법정 신고 의무는 교직원에게 있고, 함께봄은 절차를 안내만 합니다.{" "}
-        <Source>교육청용 25쪽 "고위기(자해·학대의심·가출 등)의 경우, 즉시 대응". 학교용 14쪽 "긴급한 사안의 경우 수시 협의회 개최".</Source>
-      </p>
+      {/* 교육청용 25쪽 고위기 즉시 대응, 학교용 14쪽 긴급 사안 수시 협의회 */}
       {list.length === 0 && <Empty>현재 고위기 신호가 없습니다.</Empty>}
       {list.map((j) => {
         const a = state.agenda[j.studentId];

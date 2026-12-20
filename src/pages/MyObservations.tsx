@@ -11,7 +11,6 @@ export function MyObservations() {
   if (!mine.length) return <Empty>아직 이 브라우저에서 남긴 관찰이 없습니다.</Empty>;
   return (
     <section>
-      <h2>내가 남긴 관찰</h2>
       <table>
         <thead>
           <tr>
