@@ -48,13 +48,21 @@ export function recommend(
       return 0;
     });
 
+  const labelOf = new Map<string, string>([
+    ...j.areas.flatMap((a) => a.indicators.map((i) => [i.id, i.label] as [string, string])),
+    ...j.crisis.map((c) => [c.id, c.label] as [string, string]),
+  ]);
   const out: Recommendation[] = [];
   const seen = new Set<string>();
   const tiers = ["school", "office", "community"] as const;
   for (const tier of tiers) {
     if (tier !== "school" && !showOutside) continue;
     for (const row of rows) {
-      const because = row.triggers.filter((t) => onIds.has(t)).join("·");
+      // 화면·자료에는 지표 이름으로 보여 준다 (지표 번호는 rules.json에 있다)
+      const because = row.triggers
+        .filter((t) => onIds.has(t))
+        .map((t) => labelOf.get(t) ?? t)
+        .join(", ");
       for (const item of row[tier]) {
         if (seen.has(item.id)) continue;
         seen.add(item.id);

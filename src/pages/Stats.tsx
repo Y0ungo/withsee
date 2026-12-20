@@ -23,7 +23,6 @@ export function Stats() {
 
   return (
     <section>
-      <h2>학교 통계 (이름 없음)</h2>
       <table>
         <tbody>
           {levels.map((l) => (
@@ -51,7 +50,7 @@ export function Stats() {
       </table>
       <h3>공정성 점검</h3>
       <p className="muted small">
-        논의 후보 이상 비율이 특정 집단에 치우치지 않는지 봅니다. 교육급여 수급이나 이주배경 같은 조건만으로는 신호를 켜지 않도록 규칙을 만들었습니다.
+        협의 후보 이상 비율을 집단별로 비교합니다.
       </p>
       <table>
         <tbody>

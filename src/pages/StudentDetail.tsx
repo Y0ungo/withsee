@@ -5,7 +5,7 @@ import type { HumanMarks } from "../types";
 import { recommend } from "../engine/recommend";
 import { useStore } from "../state/store";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
-import { Empty, LevelBadge, Notice, Source, useStudents } from "../components/ui";
+import { Empty, LevelBadge, Notice, useStudents } from "../components/ui";
 
 export function StudentDetail() {
   const { state, dispatch, rules, judgementOf } = useStore();
@@ -24,8 +24,7 @@ export function StudentDetail() {
   if (!sid)
     return (
       <section>
-        <h2>학생 상세</h2>
-        {homeroom.length ? picker : <Empty>먼저 데이터를 불러오세요.</Empty>}
+        {homeroom.length ? <div className="toolbar">{picker}</div> : <Empty>먼저 데이터를 불러오세요.</Empty>}
       </section>
     );
 
@@ -42,28 +41,29 @@ export function StudentDetail() {
 
   return (
     <section>
-      <h2>
-        학생 상세 {picker}
-      </h2>
+      <div className="toolbar">
+        <span className="muted">다른 학생 보기</span>
+        {picker}
+      </div>
       <div className="headline">
         <strong>
           {s.grade}-{s.classNo} {s.number}번 {s.name}
         </strong>{" "}
-        <LevelBadge level={j.level} /> <span className="small">{j.levelReason}</span>
+        <LevelBadge level={j.level} /> <span className="muted">{j.levelReason}</span>
       </div>
 
+      {/* 근거: 교육청용 25쪽 고위기 즉시 대응, 학교용 14쪽 긴급 사안 수시 협의회, 학교용 33쪽 아동복지법 제3조 */}
       {j.crisis.length > 0 && (
-        <Notice>
-          <strong>즉시 확인이 필요합니다.</strong> {j.crisis.map((c) => `${c.label}(${c.basis})`).join(", ")}. 이 학생은 점수 분석을 하지
-          않았습니다. 학교의 대응 절차와 신고 의무에 따라 교감·담당자와 바로 확인하세요.{" "}
-          <Source>교육청용 25쪽 "고위기(자해·학대의심·가출 등)의 경우, 즉시 대응", 학교용 14쪽 "긴급한 사안의 경우 수시 협의회 개최", 학교용 33쪽 아동학대 예방(아동복지법 제3조)</Source>
+        <Notice tone="warn">
+          <strong>즉시 확인이 필요합니다.</strong> {j.crisis.map((c) => `${c.label}(${c.basis})`).join(", ")}. 학교의 대응 절차와 신고 의무에 따라
+          교감·담당자와 바로 확인하세요.
         </Notice>
       )}
 
-      <h3>1단계: 영역별 지표</h3>
+      <h3>영역별 신호</h3>
       <AreasView j={j} rules={rules} />
 
-      <h3>2단계: 네 기준</h3>
+      <h3>선정 기준</h3>
       <CriteriaView j={j} rules={rules} />
 
       <h3>담임 확인</h3>
@@ -79,12 +79,11 @@ export function StudentDetail() {
         </div>
         {rules.teacherMarks.map((m) => (
           <label key={m.id} className="block">
-            <input type="checkbox" checked={!!marks[m.id]} onChange={(e) => mark({ [m.id]: e.target.checked })} /> {m.label}{" "}
-            <span className="small muted">(지원 필요성 N)</span>
+            <input type="checkbox" checked={!!marks[m.id]} onChange={(e) => mark({ [m.id]: e.target.checked })} /> {m.label}
           </label>
         ))}
-        <div className="block">
-          기타 사유 (교사가 직접 지정, 기타 O):{" "}
+        <div className="tag-group">
+          <span className="tag-place">기타 사유</span>
           {rules.criteria.other.options.map((o) => {
             const on = (marks.other ?? []).includes(o);
             return (
@@ -100,7 +99,7 @@ export function StudentDetail() {
             );
           })}
           {suggestedOther.length > 0 && (
-            <div className="small muted">학적 표시({s.flags.join(", ")})로 보아 '{suggestedOther.join(", ")}'에 해당하는지 확인해 보세요. 표시만으로 지정하지 않습니다.</div>
+            <div className="small muted hint">학적 표시({s.flags.join(", ")}): '{suggestedOther.join(", ")}'에 해당하는지 확인해 보세요.</div>
           )}
         </div>
         <label className="block">
@@ -109,7 +108,7 @@ export function StudentDetail() {
         </label>
       </div>
 
-      <h3>지원 연계 추천 (초안)</h3>
+      <h3>지원 연계 추천</h3>
       <RecommendationsView recs={recs} j={j} />
 
       <h3>협의 요청</h3>
@@ -126,10 +125,6 @@ export function StudentDetail() {
           >
             {j.level === "crisis" ? "긴급 협의 요청 (수시 협의회)" : "교감에게 협의 요청"}
           </button>
-          <span className="small muted">
-            모든 학교 구성원은 선정 요청을 할 수 있습니다. 선정은 교장이 총괄하는 협의에서 합니다.{" "}
-            <Source>학교용 14쪽 "모든 학교 구성원이 학생맞춤통합지원이 필요하다고 판단되는 경우 학생 선정 요청 가능", "학교 구성원 간 협의를 통해 지원대상학생 선정 및 지원 여부 결정"</Source>
-          </span>
         </div>
       )}
 
@@ -142,11 +137,15 @@ export function StudentDetail() {
 
       <h3>관찰 기록</h3>
       {obs.length ? (
-        <ul className="small">
+        <ul className="obs-list">
           {obs.map((o) => (
             <li key={o.obsId}>
-              {o.date} [{o.authorRole}] {TAG_BY_ID[o.tag]?.label ?? "메모"}
-              {o.note ? `: ${o.note}` : ""}
+              <span className="date">{o.date}</span>
+              <span className="badge">{o.authorRole}</span>
+              <span>
+                {TAG_BY_ID[o.tag]?.label ?? "메모"}
+                {o.note ? `: ${o.note}` : ""}
+              </span>
             </li>
           ))}
         </ul>

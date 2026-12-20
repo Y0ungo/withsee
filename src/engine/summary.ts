@@ -32,11 +32,11 @@ export function buildCaseSummary(
     if (on.length === 0) continue;
     change.push(
       `${AREA_LABEL[a.area]} (최근 ${rules.weeks.persistenceWindow}주 중 ${a.onWeeks.length}주): ` +
-        on.map((i) => `${i.id} ${i.label}(${i.basis})`).join("; "),
+        on.map((i) => `${i.label}(${i.basis})`).join("; "),
     );
   }
   for (const c of Object.values(j.criteria)) {
-    change.push(`${c.label}: ${c.value ? "충족" : "미충족"}${c.reasons.length ? ` - ${c.reasons.join(" / ")}` : ""}`);
+    change.push(`${c.label.replace(/ [A-Z]$/, "")}: ${c.value ? "충족" : "미충족"}${c.reasons.length ? ` - ${c.reasons.join(" / ")}` : ""}`);
   }
 
   const history = data.supports
@@ -57,7 +57,7 @@ export function buildCaseSummary(
         ? recs.map(
             (r, i) =>
               `${i + 1}. [${r.tier === "school" ? "교내" : r.tier === "office" ? "교육지원청" : "지역(센터 통해 연계)"}] ${r.name}` +
-              `${r.alreadyReceiving ? " - 이미 받는 중" : ""} ← ${r.because}`,
+              `${r.alreadyReceiving ? " - 이미 받는 중" : ""} (${r.because})`,
           )
         : ["추천 없음"],
     },
@@ -66,7 +66,7 @@ export function buildCaseSummary(
       lines: [
         agenda?.consent
           ? "학생·보호자 동의 확인됨"
-          : "미확인: 교육(지원)청·센터 등 외부 의뢰 전 학생맞춤통합지원 동의서(개인정보 수집·이용 동의 포함) 필요 (학교용 16쪽, 법 제11조제3항)",
+          : "미확인: 교육(지원)청·센터 등 외부 의뢰 전 학생맞춤통합지원 동의서(개인정보 수집·이용 동의 포함) 필요",  // 학교용 16쪽, 법 제11조제3항
       ],
     },
   ];

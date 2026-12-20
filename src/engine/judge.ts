@@ -160,7 +160,7 @@ export function judgeStudent(student: Student, input: JudgeInput): StudentJudgem
   const candidate = (P.value && C.value) || (C.value && N.value) || O.value;
   if (crisis.length > 0) {
     level = "crisis";
-    levelReason = `고위기 신호(${crisis.map((c) => c.label).join(", ")}): 점수 계산 없이 즉시 확인`;
+    levelReason = `고위기 신호(${crisis.map((c) => c.label).join(", ")}): 즉시 확인`;
   } else if (candidate && marks.schoolResourceLacking) {
     level = "referral";
     levelReason = "논의 후보이면서 '학교 내 자원 없음·부족' 표시 → 교육(지원)청 의뢰 검토";
