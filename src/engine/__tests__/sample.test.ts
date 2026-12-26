@@ -181,6 +181,15 @@ describe("메모 항목 제안 (로컬 규칙)", () => {
   });
 });
 
+describe("진로 관찰", () => {
+  it("메모에서 제안하고 기록은 남지만 판단은 바꾸지 않는다", () => {
+    expect(suggestTags("진로 상담 때 걱정이 많음")).toContain("career_concern");
+    const obs = [1, 2, 3].map((n) => ({ obsId: `c${n}`, id: "S2303", date: `2026-12-1${n}`, authorRole: "진로", tag: "career_concern" }));
+    const j = judgeStudent(data.students.find((s) => s.id === "S2303")!, { ...input, data: { ...data, observations: [...data.observations, ...obs] } });
+    expect(j.level).toBe("none");
+  });
+});
+
 describe("추세와 학교 집계", () => {
   it("학생 추세는 최근 4주와 그 전 4주의 켜진 주 수로 정한다", () => {
     // 민준(S2307): 학습·진로가 최근 4주에 켜졌고 그 전 4주에는 없음 → 늘어남
