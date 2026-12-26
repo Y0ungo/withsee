@@ -58,6 +58,7 @@ const attendance = [];
 const assessments = students.map((s) => ({ id: s.id, basicLiteracy: "도달", emotionalScreening: "정상" }));
 const assignments = [];
 const health = [];
+const wee = [];
 const violence = [];
 const welfare = [];
 const supports = [];
@@ -97,8 +98,12 @@ observations.push({ id: S(25), date: schoolDay(12), authorRole: "담임", tag: "
 observations.push({ id: S(25), date: schoolDay(30), authorRole: "담임", tag: "face_dark", note: "" });
 supports.push({ id: S(25), resourceId: "wee_class", start: "2026-09-14", end: "" });
 
+// 지원으로 받는 정기 상담이라 신호로 세지 않는다
+for (const o of [3, 10, 17, 24]) wee.push({ id: S(25), date: schoolDay(o) });
+
 // --- 지호 S2312 ---
 assessments[11].emotionalScreening = "관심군";
+for (const o of [2, 7, 14, 21]) wee.push({ id: S(12), date: schoolDay(o) });
 
 // --- 현우 S2309 ---
 for (const o of [2, 6, 13, 19]) health.push({ id: S(9), date: schoolDay(o) });
@@ -129,6 +134,7 @@ write("assessments.csv", ["임시번호", "기초학력", "정서행동검사"],
   assessments.map((a) => [a.id, a.basicLiteracy, a.emotionalScreening]));
 write("assignments.csv", ["임시번호", "날짜", "교과"], assignments.sort(byIdDate).map((a) => [a.id, a.date, a.subject]));
 write("health.csv", ["임시번호", "날짜"], health.sort(byIdDate).map((h) => [h.id, h.date]));
+write("wee.csv", ["임시번호", "이용일"], wee.sort(byIdDate).map((w) => [w.id, w.date]));
 write("violence.csv", ["임시번호", "날짜", "관련"], violence.map((v) => [v.id, v.date, v.role]));
 write("welfare.csv", ["임시번호", "지원유형"], welfare.map((w) => [w.id, w.type]));
 write("supports.csv", ["임시번호", "자원ID", "시작일", "종료일"], supports.map((s) => [s.id, s.resourceId, s.start, s.end]));

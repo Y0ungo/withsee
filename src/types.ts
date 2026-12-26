@@ -43,6 +43,12 @@ export interface HealthVisit {
   date: string;
 }
 
+/** Wee클래스 이용. 날짜만 받고 상담 내용·사유는 받지 않는다. */
+export interface WeeVisit {
+  id: string;
+  date: string;
+}
+
 export interface ViolenceCase {
   id: string;
   date: string;
@@ -77,6 +83,7 @@ export interface Dataset {
   assessments: AssessmentRecord[];
   assignments: AssignmentMissing[];
   healthVisits: HealthVisit[];
+  weeVisits: WeeVisit[];
   violence: ViolenceCase[];
   welfare: WelfareRecord[];
   supports: SupportRecord[];
@@ -89,6 +96,7 @@ export const emptyDataset = (): Dataset => ({
   assessments: [],
   assignments: [],
   healthVisits: [],
+  weeVisits: [],
   violence: [],
   welfare: [],
   supports: [],

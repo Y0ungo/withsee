@@ -41,7 +41,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
       if (!row) return { met: false, dates: [], text: "검사 기록 없음", hasData: false };
       const value = row[cond.field];
       const name = cond.field === "basicLiteracy" ? "기초학력 진단" : "정서·행동특성검사";
-      return { met: cond.values.includes(value), dates: [], text: `${name} ${value}`, hasData: true };
+      return { met: cond.values.includes(value), dates: [], text: `${name} ${value}`, hasData: value !== "미응시" };
     }
 
     case "attendance": {
@@ -87,7 +87,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
         met: rows.length >= cond.min,
         dates: rows.map((r) => r.date),
         text: `${periodText(cond.windowWeeks)} 관찰 ${rows.length}건${labels ? ` (${labels})` : ""} (기준 ${cond.min}건)`,
-        hasData: true, // 관찰이 없다는 것도 정보다
+        hasData: rows.length > 0, // 관찰은 의무가 아니므로, 관찰이 없는 것은 '문제없음'이 아니라 '모름'이다
       };
     }
 
@@ -99,6 +99,23 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
         dates: rows.map((r) => r.date),
         text: `${periodText(cond.windowWeeks)} 보건실 방문 ${rows.length}회 (기준 ${cond.min}회)`,
         hasData: data.healthVisits.length > 0,
+      };
+    }
+
+    case "weeVisits": {
+      const start = rangeStart(ctx, cond.windowWeeks);
+      // 이미 Wee클래스 지원을 받는 기간의 이용은 새 신호가 아니라 지원의 결과이므로 세지 않는다.
+      const supported = data.supports.filter((s) => s.id === sid && s.resourceId === "wee_class");
+      const visits = data.weeVisits.filter((v) => v.id === sid);
+      const rows = visits.filter(
+        (v) => inRange(v.date, start, end) && !supported.some((s) => inRange(v.date, s.start, s.end || end)),
+      );
+      return {
+        met: rows.length >= cond.min,
+        dates: rows.map((r) => r.date),
+        // 담임 화면에도 보이는 글이라 '위클래스'·'상담'이라고 쓰지 않는다.
+        text: `${periodText(cond.windowWeeks)} 정서 지원 이용 ${rows.length}회 (기준 ${cond.min}회)`,
+        hasData: visits.length > 0,
       };
     }
 
@@ -119,7 +136,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
         met: hit.length > 0,
         dates: [],
         text: hit.length ? `학적 표시: ${hit.join(", ")}` : "해당 학적 표시 없음",
-        hasData: true,
+        hasData: hit.length > 0, // 표시가 비어 있는 것만으로 그 영역을 확인했다고 보지 않는다
       };
     }
 

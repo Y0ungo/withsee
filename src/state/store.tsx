@@ -80,7 +80,11 @@ const initial = (): AppState => ({
 function load(): AppState {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return { ...initial(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // 예전에 저장한 자료에는 나중에 생긴 항목(위클래스 이용 등)이 없을 수 있어 빈 값으로 채운다.
+      return { ...initial(), ...saved, data: { ...emptyDataset(), ...saved.data } };
+    }
   } catch {
     /* 저장된 값이 깨졌으면 새로 시작 */
   }
