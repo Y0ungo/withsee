@@ -1,5 +1,5 @@
 // 안건 화면. 역할마다 할 일을 최소로 둔다.
-//  - 유관업무 담당자: 의견 한 줄 + [학교 자원 부족] 하나. 진단·지원은 협의에서 함께 정한다 (학교용 14쪽).
+//  - 유관업무 담당자: 의견 한 줄 + [학교 자원 부족] 하나. 다른 담당자 의견은 내 의견을 남긴 뒤 보인다. 진단·지원은 협의에서 함께 정한다 (학교용 14쪽).
 //  - 교감·교장: 결정 하나(선정 / 단일 사업 / 센터 의뢰 / 보류). 교장 총괄·교감 조정 (학교용 7·14쪽).
 //      선정 → 동의 확인(학교용 6·30쪽) → 할 지원에 체크.
 //      센터 의뢰 → ① 동의서 확인(학교용 16쪽, 법 제11조제3항) ② 의뢰서 확인(학생 정보·변화양상·지원 이력·동의 여부, 교육청용 25쪽)
@@ -45,6 +45,8 @@ export function AgendaDetail() {
     update({ status: next, consent: a.sentAt ? a.consent : false });
     dispatch({ type: "mark", studentId: sid, patch: { schoolResourceLacking: next === "referral" || (next !== "requested" && !!marks.schoolResourceLacking) } });
   };
+  // 담당자는 자기 의견을 쓴 뒤에 다른 담당자 의견을 본다. 먼저 본 의견에 끌려가지 않게 하려는 것이다 (보스 결정, 2026-12-26).
+  const canSeeOpinions = isAdmin || a.opinions.some((o) => o.field === field.id);
   const fieldLabel = (id: string) => SPECIALIST_FIELDS.find((f) => f.id === id)?.label ?? "담당자";
 
   return (
@@ -180,15 +182,19 @@ export function AgendaDetail() {
       {a.opinions.length > 0 && (
         <>
           <h3>담당자 의견</h3>
-          <ul className="obs-list">
-            {a.opinions.map((o, i) => (
-              <li key={i}>
-                <span className="date">{o.at}</span>
-                <span className="badge">{fieldLabel(o.field)}</span>
-                <span>{o.text}</span>
-              </li>
-            ))}
-          </ul>
+          {canSeeOpinions ? (
+            <ul className="obs-list">
+              {a.opinions.map((o, i) => (
+                <li key={i}>
+                  <span className="date">{o.at}</span>
+                  <span className="badge">{fieldLabel(o.field)}</span>
+                  <span>{o.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">다른 담당자 의견이 {a.opinions.length}건 있습니다. 내 의견을 남기면 볼 수 있습니다.</p>
+          )}
         </>
       )}
 
