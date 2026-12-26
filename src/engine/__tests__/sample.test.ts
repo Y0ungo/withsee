@@ -117,7 +117,7 @@ describe("중복 지원 방지", () => {
   });
 });
 
-import { checkSupports, currentSupports } from "../support-check";
+import { checkSupports, currentSupports, outsideOptions } from "../support-check";
 describe("받고 있는 지원 점검", () => {
   const check = (id: string, planned: string[] = []) => {
     const cur = currentSupports(id, data, RESOURCES, AS_OF);
@@ -135,6 +135,15 @@ describe("받고 있는 지원 점검", () => {
   it("민준: 교육급여처럼 비용만 돕는 지원은 개수에 넣지 않는다", () => {
     expect(check("S2307").cur.map((s) => s.resourceId)).toEqual(["edu_benefit"]);
     expect(check("S2307", ["dropout_deliberation", "teacher_guidance"]).kinds).toEqual(["overlap"]);
+  });
+  it("담당자가 적은 학교 밖 지원도 겹침 점검에 들어가고, 고를 목록에서 빠진다", () => {
+    const rec = { id: "S2325", resourceId: "wee_center", start: AS_OF, confirmedOn: AS_OF };
+    const cur = currentSupports("S2325", { ...data, supports: [...data.supports, rec] }, RESOURCES, AS_OF);
+    expect(cur.find((s) => s.resourceId === "wee_center")?.confirmedOn).toBe(AS_OF);
+    expect(checkSupports(judge("S2325"), cur, [], RESOURCES, BASE_RULES).map((c) => c.kind)).toEqual(["overlap", "many"]);
+    const ids = outsideOptions(["emotion"], cur, RESOURCES).map((o) => o.id);
+    expect(ids).toContain("mental_health");
+    for (const id of ["wee_center", "youth_counsel", "wee_class", "suicide_prevention"]) expect(ids).not.toContain(id);
   });
   it("신호가 없는 영역의 지원은 이어 갈지 확인하고, 끝난 지원은 세지 않는다", () => {
     const on = (end?: string) => ({ ...data, supports: [{ id: "S2303", resourceId: "basic_literacy", start: "2026-09-01", end }] });

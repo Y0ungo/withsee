@@ -59,6 +59,8 @@ export interface SupportRecord {
   resourceId: string; // config/resources.json의 자원 id
   start: string;
   end?: string;
+  /** 담당자가 협의 전에 확인해 적은 날. 시작일을 모르므로 start에도 이 날을 넣는다 */
+  confirmedOn?: string;
 }
 
 export interface Observation {

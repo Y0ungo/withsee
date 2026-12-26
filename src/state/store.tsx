@@ -49,6 +49,8 @@ type Action =
   | { type: "loadData"; data: Dataset; files: string[] }
   | { type: "addObservation"; obs: Observation }
   | { type: "updateObservation"; obs: Observation }
+  | { type: "addOutsideSupport"; studentId: string; resourceId: string }
+  | { type: "removeOutsideSupport"; studentId: string; resourceId: string }
   | { type: "mark"; studentId: string; patch: Partial<HumanMarks> }
   | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
   | { type: "cancelAgenda"; studentId: string }
@@ -105,6 +107,19 @@ function reducer(s: AppState, a: Action): AppState {
       return {
         ...s,
         data: { ...s.data, observations: s.data.observations.map((o) => (o.obsId === a.obs.obsId ? a.obs : o)) },
+      };
+    case "addOutsideSupport": {
+      const rec = { id: a.studentId, resourceId: a.resourceId, start: s.asOf, confirmedOn: s.asOf };
+      return { ...s, data: { ...s.data, supports: [...s.data.supports, rec] } };
+    }
+    case "removeOutsideSupport":
+      // 담당자가 적은 것만 지운다. 파일로 불러온 이력은 그대로 둔다
+      return {
+        ...s,
+        data: {
+          ...s.data,
+          supports: s.data.supports.filter((x) => !(x.confirmedOn && x.id === a.studentId && x.resourceId === a.resourceId)),
+        },
       };
     case "mark":
       return { ...s, marks: { ...s.marks, [a.studentId]: { ...s.marks[a.studentId], ...a.patch } } };

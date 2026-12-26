@@ -85,7 +85,18 @@ export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: Stud
 }
 
 /** 받고 있는 지원과 확인할 점. 근거는 engine/support-check.ts */
-export function CurrentSupportsView({ title, supports, checks }: { title: string; supports: CurrentSupport[]; checks: SupportCheck[] }) {
+export function CurrentSupportsView({
+  title,
+  supports,
+  checks,
+  onRemove,
+}: {
+  title: string;
+  supports: CurrentSupport[];
+  checks: SupportCheck[];
+  /** 담당자가 직접 적은 지원을 지울 때 */
+  onRemove?: (resourceId: string) => void;
+}) {
   if (!supports.length) return null;
   return (
     <div className="panel">
@@ -96,7 +107,12 @@ export function CurrentSupportsView({ title, supports, checks }: { title: string
         {supports.map((s) => (
           <span key={s.resourceId} className="badge">
             {s.name}
-            {s.tier === "community" && " · 학교 밖"}
+            {s.tier && s.tier !== "school" && " · 학교 밖"}
+            {onRemove && s.confirmedOn && (
+              <button className="link" aria-label={`${s.name} 지우기`} onClick={() => onRemove(s.resourceId)}>
+                지우기
+              </button>
+            )}
           </span>
         ))}
       </div>

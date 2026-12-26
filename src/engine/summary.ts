@@ -45,7 +45,7 @@ export function buildCaseSummary(
   change.push(`선정 기준: ${met.length ? `${met.join("·")} 해당` : "해당 없음"}`);
 
   const current = currentSupports(student.id, data, RESOURCES, asOf);
-  const history = current.map((s) => `${s.name}${s.tier === "community" ? " [학교 밖]" : ""} (${s.start ? `${s.start}~진행 중` : "받는 중"})`);
+  const history = current.map((s) => `${s.name}${s.tier && s.tier !== "school" ? " [학교 밖]" : ""} (${s.confirmedOn ? `${s.confirmedOn} 담당자 확인` : s.start ? `${s.start}~진행 중` : "받는 중"})`);
   // 끝난 지원도 이력에 남긴다
   for (const s of data.supports)
     if (s.id === student.id && s.end && s.end < asOf) history.push(`${supportName(s.resourceId)} (${s.start}~${s.end})`);

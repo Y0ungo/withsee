@@ -15,6 +15,8 @@ export interface CurrentSupport {
   area?: Area;
   tier?: "school" | "office" | "community";
   start?: string;
+  /** 담당자가 협의 전에 확인해 적은 지원 */
+  confirmedOn?: string;
   /** 학생이 시간을 내어 참여하는 지원인지. 교육급여처럼 비용만 돕는 지원은 false */
   takesTime: boolean;
 }
@@ -42,13 +44,24 @@ export function currentSupports(studentId: string, data: Dataset, resources: Res
   const out = new Map<string, CurrentSupport>();
   for (const s of data.supports) {
     if (s.id !== studentId || s.start > asOf || (s.end && s.end < asOf)) continue;
-    if (!out.has(s.resourceId)) out.set(s.resourceId, describe(s.resourceId, resources, s.start));
+    if (!out.has(s.resourceId)) out.set(s.resourceId, { ...describe(s.resourceId, resources, s.start), confirmedOn: s.confirmedOn });
   }
   for (const w of data.welfare) {
     const rid = w.id === studentId ? resources.welfareTypeToResource[w.type] : undefined;
     if (rid && !out.has(rid)) out.set(rid, describe(rid, resources));
   }
   return [...out.values()];
+}
+
+/** 담당자가 '학교 밖에서 받는 지원'으로 고를 수 있는 목록: 자기 영역의 교육지원청·지역 기관 지원 가운데 아직 기록이 없는 것 */
+export function outsideOptions(areas: Area[], current: CurrentSupport[], resources: Resources): { id: string; name: string }[] {
+  const have = new Set(current.map((s) => s.resourceId));
+  const out = new Map<string, string>();
+  for (const row of resources.rows) {
+    if (row.crisis || !areas.includes(row.area)) continue; // 고위기 행은 신고·긴급 연계 절차라 뺀다
+    for (const item of [...row.office, ...row.community]) if (!have.has(item.id) && !out.has(item.id)) out.set(item.id, item.name);
+  }
+  return [...out].map(([id, name]) => ({ id, name }));
 }
 
 /** 받고 있는 지원에 협의에서 고른 지원(planned)을 더했을 때 확인할 점 */
