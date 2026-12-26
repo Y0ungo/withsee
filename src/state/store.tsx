@@ -6,6 +6,7 @@ import { judgeAll } from "../engine/judge";
 import type {
   AgendaItem,
   Dataset,
+  DecisionEntry,
   HumanMarks,
   Observation,
   RecFeedback,
@@ -34,6 +35,8 @@ export interface AppState {
   loadedFiles: string[];
   marks: Record<string, HumanMarks>;
   agenda: Record<string, AgendaItem>;
+  /** 학생별 결정 기록 (언제, 누가, 무엇을, 왜) */
+  decisionLog: Record<string, DecisionEntry[]>;
   overrides: Overrides;
   /** 기준값 변경 기록 (언제, 누가, 이전 값 → 새 값) */
   overrideLog: OverrideLogEntry[];
@@ -52,6 +55,7 @@ type Action =
   | { type: "mark"; studentId: string; patch: Partial<HumanMarks> }
   | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
   | { type: "cancelAgenda"; studentId: string }
+  | { type: "logDecision"; studentId: string; by: string; action: string; reason?: string }
   | { type: "updateAgenda"; studentId: string; patch: Partial<AgendaItem> }
   | { type: "setOverrides"; overrides: Overrides }
   | { type: "changeParam"; key: string; value: number; by: string; at: string }
@@ -72,6 +76,7 @@ const initial = (): AppState => ({
   loadedFiles: [],
   marks: {},
   agenda: {},
+  decisionLog: {},
   overrides: {},
   overrideLog: [],
   recFeedback: {},
@@ -129,6 +134,10 @@ function reducer(s: AppState, a: Action): AppState {
         supportLog: [],
       };
       return { ...s, agenda: { ...s.agenda, [a.studentId]: item } };
+    }
+    case "logDecision": {
+      const entry: DecisionEntry = { at: s.asOf, by: a.by, action: a.action, reason: a.reason };
+      return { ...s, decisionLog: { ...s.decisionLog, [a.studentId]: [...(s.decisionLog[a.studentId] ?? []), entry] } };
     }
     case "updateAgenda":
       return { ...s, agenda: { ...s.agenda, [a.studentId]: { ...s.agenda[a.studentId], ...a.patch } } };

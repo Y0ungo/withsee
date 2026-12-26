@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AgendaItem } from "../../types";
+import { canDecide, decisionNeedsReason, needsStopReview } from "../review";
 import { STAGES, stageOf } from "../stage";
 
 const item = (patch: Partial<AgendaItem> = {}): AgendaItem => ({
@@ -23,7 +24,7 @@ const at = (a?: AgendaItem) => {
 describe("운영 단계", () => {
   it("안건이 없으면 관찰·발견이고 담임 차례다", () => {
     expect(at()).toEqual(["관찰·발견", "담임", "협의에 올릴지 답하기"]);
-    expect(stageOf("candidate", undefined, { verdict: "disagree" }).who).toBeUndefined();
+    expect(stageOf("single", undefined, { verdict: "disagree" }).who).toBeUndefined();
   });
 
   it("고위기는 담임의 답과 상관없이 긴급 협의가 다음이다", () => {
@@ -51,5 +52,28 @@ describe("운영 단계", () => {
     expect(todo({ consent: true })).toBe("센터에 의뢰서 보내기");
     expect(todo({ consent: true, sentAt: "2026-12-18" })).toBe("의뢰서 접수");
     expect(todo({ consent: true, sentAt: "2026-12-18", receivedAt: "2026-12-19" })).toBe("선정과 지원 정하기");
+  });
+});
+
+describe("두 사람 확인", () => {
+  it("협의 후보를 '해당 없음'으로 답하면 교감·교장이 확인하고, 판정이 달라지면 다시 확인한다", () => {
+    const marks = { verdict: "disagree" as const };
+    expect(stageOf("candidate", undefined, marks).who).toBe("교감·교장");
+    expect(needsStopReview("candidate", { ...marks, stopConfirmedLevel: "candidate" })).toBe(false);
+    expect(needsStopReview("crisis", { ...marks, stopConfirmedLevel: "candidate" })).toBe(true);
+    expect(needsStopReview("single", marks)).toBe(false);
+  });
+
+  it("담당자 의견이 있거나 긴급이어야 결과를 정한다", () => {
+    expect(canDecide(item())).toBe(false);
+    expect(canDecide(item({ opinions }))).toBe(true);
+    expect(canDecide(item({ urgent: true }))).toBe(true);
+    expect(at(item({ urgent: true }))[1]).toBe("교감·교장");
+  });
+
+  it("보류하거나 결과를 바꿀 때만 이유를 묻는다", () => {
+    expect(decisionNeedsReason("requested", "selected")).toBe(false);
+    expect(decisionNeedsReason("requested", "hold")).toBe(true);
+    expect(decisionNeedsReason("selected", "referral")).toBe(true);
   });
 });

@@ -13,6 +13,8 @@ import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
 import { TREND_ICON, TREND_TEXT, trendOf } from "../engine/trend";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { DecisionLog, ReasonForm } from "../components/decision-log";
+import { isFlagged } from "../engine/review";
 import { StageBar } from "../components/stage";
 import { Empty, LevelBadge, Notice, useStudents } from "../components/ui";
 
@@ -22,6 +24,8 @@ export function StudentDetail() {
   const { state, dispatch, rules, judgementOf } = useStore();
   const { homeroom, byId } = useStudents();
   const [escalating, setEscalating] = useState(false);
+  /** 이유를 묻는 중인 일: '해당 없음' 답 또는 요청 취소 */
+  const [stopping, setStopping] = useState<"disagree" | "cancel" | null>(null);
   const sid = state.selectedStudent && byId.has(state.selectedStudent) ? state.selectedStudent : "";
   const back = (
     <button className="link" onClick={() => dispatch({ type: "go", menu: "home" })}>
@@ -34,6 +38,7 @@ export function StudentDetail() {
       value={sid}
       onChange={(e) => {
         setEscalating(false);
+        setStopping(null);
         dispatch({ type: "go", menu: "student", student: e.target.value });
       }}
     >
@@ -72,12 +77,15 @@ export function StudentDetail() {
   const obs = state.data.observations.filter((o) => o.id === sid).sort((a, b) => b.date.localeCompare(a.date));
 
   // 함께봄이 협의 후보 이상으로 본 학생은 바로 요청, 아니면 담임이 아는 사정을 하나 이상 고른 뒤 요청
-  const flagged = j.level === "crisis" || j.level === "candidate" || j.level === "referral";
+  const flagged = isFlagged(j.level);
+  const log = (action: string, reason?: string) => dispatch({ type: "logDecision", studentId: sid, by: "담임", action, reason });
   const hasOwnReason = !!marks.noImprovement || !!marks.classImpact || (marks.other ?? []).length > 0 || !!marks.memo;
   const request = () => {
     mark({ verdict: "agree" });
     dispatch({ type: "requestAgenda", studentId: sid, by: "담임", urgent: j.level === "crisis" });
+    log(j.level === "crisis" ? "긴급 협의 요청" : "협의 요청");
     setEscalating(false);
+    setStopping(null);
   };
 
   const extraMarks = (
@@ -153,9 +161,22 @@ export function StudentDetail() {
             </p>
             {/* 담당자 의견이 달린 뒤에는 담임 혼자 안건과 의견을 지울 수 없다 (선정은 협의로 결정, 학교용 14쪽) */}
             {agenda.status === "requested" && agenda.opinions.length === 0 && (
-              <button className="link" onClick={() => dispatch({ type: "cancelAgenda", studentId: sid })}>
+              <button className="link" onClick={() => setStopping("cancel")}>
                 요청 취소
               </button>
+            )}
+            {stopping === "cancel" && agenda.status === "requested" && agenda.opinions.length === 0 && (
+              <ReasonForm
+                key={sid}
+                title="요청을 취소하는 이유"
+                action="요청 취소하기"
+                onSubmit={(reason) => {
+                  dispatch({ type: "cancelAgenda", studentId: sid });
+                  log("협의 요청 취소", reason);
+                  setStopping(null);
+                }}
+                onCancel={() => setStopping(null)}
+              />
             )}
           </>
         ) : (
@@ -164,7 +185,11 @@ export function StudentDetail() {
             <div className="ask-buttons">
               <button
                 className="primary large"
-                onClick={() => (flagged ? request() : setEscalating(true))}
+                onClick={() => {
+                  setStopping(null);
+                  if (flagged) request();
+                  else setEscalating(true);
+                }}
               >
                 {j.level === "crisis" ? "긴급 협의 요청" : "협의 요청"}
               </button>
@@ -173,7 +198,9 @@ export function StudentDetail() {
                 aria-pressed={marks.verdict === "watch"}
                 onClick={() => {
                   setEscalating(false);
-                  mark({ verdict: "watch" });
+                  setStopping(null);
+                  if (marks.verdict !== "watch") log("더 지켜보기");
+                  mark({ verdict: "watch", stopConfirmedLevel: undefined });
                 }}
               >
                 {marks.verdict === "watch" ? "✓ " : ""}더 지켜보기
@@ -183,12 +210,25 @@ export function StudentDetail() {
                 aria-pressed={marks.verdict === "disagree"}
                 onClick={() => {
                   setEscalating(false);
-                  mark({ verdict: "disagree" });
+                  if (marks.verdict !== "disagree") setStopping("disagree");
                 }}
               >
                 {marks.verdict === "disagree" ? "✓ " : ""}해당 없음
               </button>
             </div>
+            {stopping === "disagree" && (
+              <ReasonForm
+                key={sid}
+                title={flagged ? "해당 없음으로 보는 이유 (교감·교장이 확인합니다)" : "해당 없음으로 보는 이유"}
+                action="남기기"
+                onSubmit={(reason) => {
+                  mark({ verdict: "disagree", stopConfirmedLevel: undefined });
+                  log("해당 없음", reason);
+                  setStopping(null);
+                }}
+                onCancel={() => setStopping(null)}
+              />
+            )}
             {escalating && (
               <div className="panel">
                 <h4>협의에 올리는 이유를 하나 이상 골라 주세요</h4>
@@ -220,6 +260,8 @@ export function StudentDetail() {
           {extraMarks}
         </details>
       )}
+
+      <DecisionLog studentId={sid} />
 
       <h3>영역별 신호</h3>
       <AreasView j={j} rules={rules} />

@@ -1,6 +1,6 @@
 // 안건 화면. 역할마다 할 일을 최소로 둔다.
 //  - 유관업무 담당자: 의견 한 줄 + [학교 자원 부족] 하나. 다른 담당자 의견은 내 의견을 남긴 뒤 보인다. 진단·지원은 협의에서 함께 정한다 (학교용 14쪽).
-//  - 교감·교장: 결정 하나(선정 / 단일 사업 / 센터 의뢰 / 보류). 교장 총괄·교감 조정 (학교용 7·14쪽).
+//  - 교감·교장: 결정 하나(선정 / 단일 사업 / 센터 의뢰 / 보류). 담당자 의견이 있어야 정하고, 보류하거나 바꿀 때는 이유를 남긴다 (engine/review.ts). 교장 총괄·교감 조정 (학교용 7·14쪽).
 //      선정 → 동의 확인(학교용 6·30쪽) → 할 지원에 체크.
 //      센터 의뢰 → ① 동의서 확인(학교용 16쪽, 법 제11조제3항) ② 의뢰서 확인(학생 정보·변화양상·지원 이력·동의 여부, 교육청용 25쪽)
 //                 ③ [센터에 보내기] → '센터 접수 대기' → [센터 접수됨]. 접수 뒤 선정·연계는 센터가 한다 (교육청용 18·25쪽).
@@ -11,6 +11,8 @@ import { recommend } from "../engine/recommend";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { DecisionLog, ReasonForm } from "../components/decision-log";
+import { canDecide, decisionNeedsReason } from "../engine/review";
 import { StageBar } from "../components/stage";
 import { Empty, LevelBadge, Notice, studentLabel, useStudents } from "../components/ui";
 import { statusText, useVisibleAgenda } from "./AgendaList";
@@ -27,6 +29,8 @@ export function AgendaDetail() {
   const { state, dispatch, rules, judgementOf } = useStore();
   const { byId } = useStudents();
   const [opinion, setOpinion] = useState("");
+  /** 이유를 기다리는 결과. 다른 안건으로 옮기면 무시한다 */
+  const [pending, setPending] = useState<{ sid: string; next: AgendaStatus } | null>(null);
   const items = useVisibleAgenda();
   const sid = items.find((x) => x.studentId === state.selectedStudent)?.studentId ?? items[0]?.studentId;
   if (!sid) return <Empty>아직 올라온 안건이 없습니다.</Empty>;
@@ -39,8 +43,16 @@ export function AgendaDetail() {
   const isAdmin = state.role === "admin";
   const field = SPECIALIST_FIELDS.find((f) => f.id === state.specialistField)!;
   const update = (patch: Partial<typeof a>) => dispatch({ type: "updateAgenda", studentId: sid, patch });
-  const decide = (st: AgendaStatus) => {
+  const decisionLabel = (st: AgendaStatus) => DECISIONS.find(([id]) => id === st)?.[1] ?? "협의 대기";
+  const choose = (st: AgendaStatus) => {
     const next = a.status === st ? "requested" : st;
+    if (decisionNeedsReason(a.status, next)) setPending({ sid, next });
+    else decide(next);
+  };
+  const decide = (next: AgendaStatus, reason?: string) => {
+    setPending(null);
+    const action = a.status === "requested" ? `협의 결과: ${decisionLabel(next)}` : `협의 결과 변경: ${decisionLabel(a.status)} → ${decisionLabel(next)}`;
+    dispatch({ type: "logDecision", studentId: sid, by: "교감·교장", action, reason });
     // 교내 지원 동의와 센터 의뢰 동의서(개인정보 수집·이용 포함)는 다르므로 결과를 바꾸면 다시 확인한다 (학교용 16쪽)
     update({ status: next, consent: a.sentAt ? a.consent : false });
     dispatch({ type: "mark", studentId: sid, patch: { schoolResourceLacking: next === "referral" || (next !== "requested" && !!marks.schoolResourceLacking) } });
@@ -104,11 +116,21 @@ export function AgendaDetail() {
           <h2>협의 결과</h2>
           <div className="segmented" role="radiogroup" aria-label="협의 결과">
             {DECISIONS.map(([id, label]) => (
-              <button key={id} role="radio" aria-checked={a.status === id} className={a.status === id ? "on" : ""} onClick={() => decide(id)}>
+              <button key={id} role="radio" aria-checked={a.status === id} disabled={!canDecide(a)} className={a.status === id ? "on" : ""} onClick={() => choose(id)}>
                 {label}
               </button>
             ))}
           </div>
+          {!canDecide(a) && <p className="small">담당자 의견이 하나 이상 있어야 결과를 정할 수 있습니다.</p>}
+          {pending?.sid === sid && (
+            <ReasonForm
+              key={pending.next}
+              title={`'${decisionLabel(pending.next)}'(으)로 ${a.status === "requested" ? "정하는" : "바꾸는"} 이유`}
+              action="정하기"
+              onSubmit={(reason) => decide(pending.next, reason)}
+              onCancel={() => setPending(null)}
+            />
+          )}
           {marks.schoolResourceLacking && a.status === "requested" && <p className="small">담당자가 '학교 자원 부족'을 표시했습니다.</p>}
 
           {a.status === "selected" && (
@@ -197,6 +219,8 @@ export function AgendaDetail() {
           )}
         </>
       )}
+
+      {canSeeOpinions && <DecisionLog studentId={sid} />}
 
       <h3>{isAdmin ? "영역별 신호" : `내 영역 신호`}</h3>
       <AreasView j={j} rules={rules} onlyAreas={isAdmin ? undefined : field.areas} />

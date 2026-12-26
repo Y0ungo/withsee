@@ -38,6 +38,7 @@ export function Alerts() {
                 className="primary"
                 onClick={() => {
                   dispatch({ type: "requestAgenda", studentId: j.studentId, by: "교감", urgent: true });
+                  dispatch({ type: "logDecision", studentId: j.studentId, by: "교감·교장", action: "긴급 협의에 올림" });
                   dispatch({ type: "go", menu: "agendaDetail", student: j.studentId });
                 }}
               >
