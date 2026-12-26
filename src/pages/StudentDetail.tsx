@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { RESOURCES, TAG_BY_ID } from "../config";
 import type { HumanMarks } from "../types";
+import { findGaps } from "../engine/gaps";
 import { recommend } from "../engine/recommend";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
@@ -63,6 +64,7 @@ export function StudentDetail() {
   const trend = trendOf(j, state.asOf);
   const marks = state.marks[sid] ?? {};
   const recs = recommend(j, state.data, RESOURCES, state.asOf, marks);
+  const gaps = findGaps(j, state.data, rules, state.asOf);
   const agenda = state.agenda[sid];
   const mark = (patch: Partial<HumanMarks>) => dispatch({ type: "mark", studentId: sid, patch });
   const suggestedOther = s.flags
@@ -221,6 +223,17 @@ export function StudentDetail() {
       <h3>영역별 신호</h3>
       <AreasView j={j} rules={rules} />
       <CriteriaView j={j} rules={rules} />
+
+      {gaps.length > 0 && (
+        <>
+          <h3>놓친 지원 확인</h3>
+          <ul>
+            {gaps.map((g) => (
+              <li key={g.id}>{g.ask}</li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h3>추천 지원 <span className="badge">협의에서 결정</span></h3>
       <RecommendationsView recs={recs} />

@@ -63,8 +63,8 @@ export function buildCaseSummary(
       lines: recs.length
         ? recs.map(
             (r, i) =>
-              `${i + 1}. [${r.tier === "school" ? "교내" : r.tier === "office" ? "교육지원청" : "지역(센터 통해 연계)"}] ${r.name}` +
-              `${r.alreadyReceiving ? " - 이미 받는 중" : ""} (${r.because})`,
+              `${i + 1}. [${r.tier === "school" ? "교내" : r.tier === "office" ? "교육지원청" : "지역(새 연계는 센터 통해)"}] ${r.name}` +
+              `${r.alreadyReceiving ? " - 이미 받는 중" : r.overlapsWith.length ? ` - 겹침 확인: ${r.overlapsWith.join(", ")} 받는 중` : ""} (${r.because})`,
           )
         : ["추천 없음"],
     },
