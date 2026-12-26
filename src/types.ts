@@ -163,7 +163,7 @@ export interface Recommendation {
   law?: string;
   because: string; // 어떤 지표 때문인지
   alreadyReceiving: boolean;
-  viaCenter: boolean; // 지역 기관은 센터를 통해 연계
+  viaCenter: boolean; // 새 지역 기관 연계는 센터를 통해 (이미 연계해 오던 기관은 학교가 직접, 학교용 6·16·29쪽)
   source: string; // 가이드북 근거 쪽수
 }
 
