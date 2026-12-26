@@ -102,6 +102,23 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
       };
     }
 
+    case "weeVisits": {
+      const start = rangeStart(ctx, cond.windowWeeks);
+      // 이미 Wee클래스 지원을 받는 기간의 이용은 새 신호가 아니라 지원의 결과이므로 세지 않는다.
+      const supported = data.supports.filter((s) => s.id === sid && s.resourceId === "wee_class");
+      const visits = data.weeVisits.filter((v) => v.id === sid);
+      const rows = visits.filter(
+        (v) => inRange(v.date, start, end) && !supported.some((s) => inRange(v.date, s.start, s.end || end)),
+      );
+      return {
+        met: rows.length >= cond.min,
+        dates: rows.map((r) => r.date),
+        // 담임 화면에도 보이는 글이라 '위클래스'·'상담'이라고 쓰지 않는다.
+        text: `${periodText(cond.windowWeeks)} 정서 지원 이용 ${rows.length}회 (기준 ${cond.min}회)`,
+        hasData: visits.length > 0,
+      };
+    }
+
     case "violenceCases": {
       const start = rangeStart(ctx, cond.windowWeeks);
       const rows = data.violence.filter((v) => v.id === sid && inRange(v.date, start, end));

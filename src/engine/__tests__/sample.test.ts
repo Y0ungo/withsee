@@ -100,6 +100,13 @@ describe("가상 학급 판단", () => {
     expect(statusOf(seen)[1]).toBe("off");
   });
 
+  it("위클래스 이용이 잦으면 정서 신호가 켜지고, 이미 지원받는 기간의 이용은 세지 않는다", () => {
+    const e4 = (id: string) => judge(id).areas.flatMap((a) => a.indicators).find((i) => i.id === "E4")!;
+    expect(e4("S2312").on).toBe(true);
+    expect(e4("S2312").basis).not.toMatch(/위클래스|Wee|상담/i); // 담임에게 상담 사실을 그대로 적지 않는다
+    expect(e4("S2325").on).toBe(false); // 하은: 9월부터 위클래스 지원 중
+  });
+
   it("도윤(S2303): 기준 미만의 지각은 신호가 아니다", () => {
     expect(judge("S2303").level).toBe("none");
   });
