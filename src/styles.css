@@ -425,3 +425,7 @@ h3 .badge { margin-left: 4px; }
 .bar .seg { display: inline-block; height: 100%; border-radius: 0; }
 .bar { display: flex; }
 .bar > span:not(.seg):not(.hatch) { border-radius: 999px; }
+
+/* 받고 있는 지원에서 확인할 점 */
+.support-checks { margin: 12px 0; padding: 12px 16px 12px 32px; border-radius: var(--r-m); background: var(--warning-5); color: var(--warning-60); }
+.support-checks li + li { margin-top: 4px; }

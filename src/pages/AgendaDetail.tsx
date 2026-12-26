@@ -1,5 +1,5 @@
 // 안건 화면. 역할마다 할 일을 최소로 둔다.
-//  - 유관업무 담당자: 의견 한 줄 + [학교 자원 부족] 하나. 진단·지원은 협의에서 함께 정한다 (학교용 14쪽).
+//  - 유관업무 담당자: 의견 한 줄 + [학교 자원 부족] + 학교 밖에서 받는 지원(12/26 보스 결정: 담당자가 협의 전에 기록). 진단·지원은 협의에서 함께 정한다 (학교용 14쪽).
 //  - 교감·교장: 결정 하나(선정 / 단일 사업 / 센터 의뢰 / 보류). 교장 총괄·교감 조정 (학교용 7·14쪽).
 //      선정 → 할 지원에 체크.
 //      센터 의뢰 → ① 동의서 확인(학교용 16쪽, 법 제11조제3항) ② 의뢰서 확인(학생 정보·변화양상·지원 이력·동의 여부, 교육청용 25쪽)
@@ -8,9 +8,10 @@
 import { useState } from "react";
 import { RESOURCES, SPECIALIST_FIELDS } from "../config";
 import { recommend } from "../engine/recommend";
+import { checkSupports, currentSupports, outsideOptions } from "../engine/support-check";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
-import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { AreasView, CaseSummaryView, CriteriaView, CurrentSupportsView, RecommendationsView, SupportChecks } from "../components/judgement";
 import { Empty, LevelBadge, Notice, studentLabel, useStudents } from "../components/ui";
 import { statusText } from "./AgendaList";
 import type { AgendaStatus } from "../types";
@@ -37,6 +38,9 @@ export function AgendaDetail() {
   const recs = recommend(j, state.data, RESOURCES, state.asOf, marks);
   const isAdmin = state.role === "admin";
   const field = SPECIALIST_FIELDS.find((f) => f.id === state.specialistField)!;
+  // 담당자에게는 자기 영역의 지원만 보인다 (내 영역 신호와 같은 열람 범위)
+  const current = currentSupports(sid, state.data, RESOURCES, state.asOf).filter((x) => isAdmin || (!!x.area && field.areas.includes(x.area)));
+  const checks = checkSupports(j, current, a.status === "selected" ? a.decidedSupports : [], RESOURCES, rules);
   const update = (patch: Partial<typeof a>) => dispatch({ type: "updateAgenda", studentId: sid, patch });
   const decide = (st: AgendaStatus) => {
     const next = a.status === st ? "requested" : st;
@@ -65,6 +69,13 @@ export function AgendaDetail() {
       </div>
       {j.crisis.length > 0 && <Notice tone="warn">고위기: {j.crisis.map((c) => c.label).join(", ")}. 수시 협의회 대상입니다.</Notice>}
 
+      <CurrentSupportsView
+        title={isAdmin ? "받고 있는 지원" : "내 영역에서 받고 있는 지원"}
+        supports={current}
+        checks={isAdmin && a.status === "selected" ? [] : checks}
+        onRemove={isAdmin ? undefined : (resourceId) => dispatch({ type: "removeOutsideSupport", studentId: sid, resourceId })}
+      />
+
       {/* ───── 담당자: 의견 + 학교 자원 부족 ───── */}
       {!isAdmin && (
         <div className="ask">
@@ -89,6 +100,20 @@ export function AgendaDetail() {
               onChange={(e) => dispatch({ type: "mark", studentId: sid, patch: { schoolResourceLacking: e.target.checked } })}
             />
             학교 안에서 지원할 자원이 없거나 부족함
+          </label>
+          <label className="block">
+            학교 밖에서 받는 지원이 있으면 골라 주세요
+            <select
+              value=""
+              onChange={(e) => e.target.value && dispatch({ type: "addOutsideSupport", studentId: sid, resourceId: e.target.value })}
+            >
+              <option value="">없음 또는 모름</option>
+              {outsideOptions(field.areas, current, RESOURCES).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
       )}
@@ -126,6 +151,19 @@ export function AgendaDetail() {
                     {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
                   </label>
                 ))}
+              {checks.length > 0 && (
+                <>
+                  <SupportChecks checks={checks} />
+                  <label className="block">
+                    겹치거나 많은 지원을 어떻게 할지 (선택)
+                    <input
+                      value={a.decisionNote ?? ""}
+                      onChange={(e) => update({ decisionNote: e.target.value })}
+                      placeholder="예: 상담은 한 곳으로 합치고 기초학력 지원은 다음 달부터"
+                    />
+                  </label>
+                </>
+              )}
             </div>
           )}
 

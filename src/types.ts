@@ -65,6 +65,8 @@ export interface SupportRecord {
   resourceId: string; // config/resources.json의 자원 id
   start: string;
   end?: string;
+  /** 담당자가 협의 전에 확인해 적은 날. 시작일을 모르므로 start에도 이 날을 넣는다 */
+  confirmedOn?: string;
 }
 
 export interface Observation {
@@ -195,6 +197,7 @@ export interface AgendaItem {
   decidedSupports: string[]; // resourceId
   consent: boolean; // 학생·보호자 동의 확인. 외부 의뢰 전 필수 (법 제11조제3항)
   supportLog: { field: SpecialistField; text: string; at: string }[];
+  /** 겹치거나 몰린 지원을 어떻게 할지 협의에서 정한 내용 한 줄 (교육청용 37쪽 '협의 결과를 기록') */
   decisionNote?: string;
   /** 유관업무 담당자가 '지원 중'으로 표시한 분야 (현재 화면에서는 쓰지 않음) */
   supportingFields?: SpecialistField[];

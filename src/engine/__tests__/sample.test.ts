@@ -143,6 +143,46 @@ describe("중복 지원 방지", () => {
   });
 });
 
+import { checkSupports, currentSupports, outsideOptions } from "../support-check";
+describe("받고 있는 지원 점검", () => {
+  const check = (id: string, planned: string[] = []) => {
+    const cur = currentSupports(id, data, RESOURCES, AS_OF);
+    return { cur, kinds: checkSupports(judge(id), cur, planned, RESOURCES, BASE_RULES).map((c) => c.kind) };
+  };
+  it("하은: 학교 상담과 학교 밖 상담이 같은 영역에서 겹치면 알린다", () => {
+    const { cur, kinds } = check("S2325");
+    expect(cur.map((s) => s.resourceId)).toEqual(["wee_class", "youth_counsel"]);
+    expect(kinds).toEqual(["overlap"]);
+  });
+  it("하은: 새 지원을 더해 기준 개수가 되면 몰림도 알리고, 이미 받는 지원은 두 번 세지 않는다", () => {
+    expect(check("S2325", ["wee_class"]).kinds).toEqual(["overlap"]);
+    expect(check("S2325", ["basic_literacy"]).kinds).toEqual(["overlap", "many"]);
+  });
+  it("민준: 교육급여처럼 비용만 돕는 지원은 개수에 넣지 않는다", () => {
+    expect(check("S2307").cur.map((s) => s.resourceId)).toEqual(["edu_benefit"]);
+    expect(check("S2307", ["dropout_deliberation", "teacher_guidance"]).kinds).toEqual(["overlap"]);
+  });
+  it("담당자가 적은 학교 밖 지원도 겹침 점검에 들어가고, 고를 목록에서 빠진다", () => {
+    const rec = { id: "S2325", resourceId: "wee_center", start: AS_OF, confirmedOn: AS_OF };
+    const cur = currentSupports("S2325", { ...data, supports: [...data.supports, rec] }, RESOURCES, AS_OF);
+    expect(cur.find((s) => s.resourceId === "wee_center")?.confirmedOn).toBe(AS_OF);
+    expect(checkSupports(judge("S2325"), cur, [], RESOURCES, BASE_RULES).map((c) => c.kind)).toEqual(["overlap", "many"]);
+    const ids = outsideOptions(["emotion"], cur, RESOURCES).map((o) => o.id);
+    expect(ids).toContain("mental_health");
+    for (const id of ["wee_center", "youth_counsel", "wee_class", "suicide_prevention"]) expect(ids).not.toContain(id);
+  });
+  it("특수교육대상 표시는 추천과 똑같이 받고 있는 지원으로 센다", () => {
+    const d = { ...data, students: data.students.map((s) => (s.id === "S2325" ? { ...s, flags: ["특수교육대상"] } : s)) };
+    expect(currentSupports("S2325", d, RESOURCES, AS_OF).map((s) => s.resourceId)).toContain("special_ed");
+  });
+  it("신호가 없는 영역의 지원은 이어 갈지 확인하고, 끝난 지원은 세지 않는다", () => {
+    const on = (end?: string) => ({ ...data, supports: [{ id: "S2303", resourceId: "basic_literacy", start: "2026-09-01", end }] });
+    const cur = currentSupports("S2303", on(), RESOURCES, AS_OF);
+    expect(checkSupports(judge("S2303"), cur, [], RESOURCES, BASE_RULES).map((c) => c.kind)).toEqual(["quiet"]);
+    expect(currentSupports("S2303", on("2026-10-01"), RESOURCES, AS_OF)).toEqual([]);
+  });
+});
+
 import { findGaps } from "../gaps";
 describe("사각지대: 놓친 지원 확인", () => {
   const gaps = (id: string, d: Dataset = data) =>
