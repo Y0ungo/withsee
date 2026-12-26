@@ -171,6 +171,10 @@ describe("받고 있는 지원 점검", () => {
     expect(ids).toContain("mental_health");
     for (const id of ["wee_center", "youth_counsel", "wee_class", "suicide_prevention"]) expect(ids).not.toContain(id);
   });
+  it("특수교육대상 표시는 추천과 똑같이 받고 있는 지원으로 센다", () => {
+    const d = { ...data, students: data.students.map((s) => (s.id === "S2325" ? { ...s, flags: ["특수교육대상"] } : s)) };
+    expect(currentSupports("S2325", d, RESOURCES, AS_OF).map((s) => s.resourceId)).toContain("special_ed");
+  });
   it("신호가 없는 영역의 지원은 이어 갈지 확인하고, 끝난 지원은 세지 않는다", () => {
     const on = (end?: string) => ({ ...data, supports: [{ id: "S2303", resourceId: "basic_literacy", start: "2026-09-01", end }] });
     const cur = currentSupports("S2303", on(), RESOURCES, AS_OF);
