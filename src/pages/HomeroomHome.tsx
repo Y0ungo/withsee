@@ -2,13 +2,14 @@
 // 설계안 '교사 화면 설계': 맨 위 즉시 확인 띠는 있을 때만, 협의 후보 카드 최대 5개, 나머지 명단은 접어 둔다.
 // 순서는 점수 대신 결정 규칙의 순서 (즉시 확인 → 협의 후보: 겹친 영역 많은 순, 같으면 이어진 주 긴 순 → 단일 사업).
 import { useStore } from "../state/store";
+import { findGaps } from "../engine/gaps";
 import { StudentCard, reasonLine } from "../components/card";
 import { AreaChips, Empty, LevelBadge, useStudents } from "../components/ui";
 
 const MAX_CARDS = 5;
 
 export function HomeroomHome() {
-  const { state, dispatch, judgements } = useStore();
+  const { state, dispatch, rules, judgements } = useStore();
   const { homeroom, byId } = useStudents();
   if (!homeroom.length)
     return (
@@ -24,6 +25,7 @@ export function HomeroomHome() {
   const crisis = list.filter((j) => j.level === "crisis");
   const candidates = list.filter((j) => j.level === "candidate" || j.level === "referral");
   const single = list.filter((j) => j.level === "single");
+  const gaps = list.map((j) => ({ j, items: findGaps(j, state.data, rules, state.asOf) })).filter((g) => g.items.length > 0);
   const open = (id: string) => dispatch({ type: "go", menu: "student", student: id });
 
   return (
@@ -87,6 +89,30 @@ export function HomeroomHome() {
         </div>
       )}
       {candidates.length > MAX_CARDS && <p className="small muted">나머지 {candidates.length - MAX_CARDS}명은 아래 전체 명단에 있습니다.</p>}
+
+      {gaps.length > 0 && (
+        <details>
+          <summary>놓친 지원 확인 ({gaps.length}명)</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>학생</th>
+                <th>확인할 지원</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gaps.map(({ j, items }) => (
+                <tr key={j.studentId} className="clickable" onClick={() => open(j.studentId)}>
+                  <td>
+                    {byId.get(j.studentId)?.number}번 {byId.get(j.studentId)?.name}
+                  </td>
+                  <td>{items.map((g) => g.label).join(", ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
 
       <details>
         <summary>기존 단일 사업으로 지원할 학생 ({single.length}명)</summary>

@@ -171,6 +171,8 @@ export interface Recommendation {
   law?: string;
   because: string; // 어떤 지표 때문인지
   alreadyReceiving: boolean;
+  /** 대상이 겹치는 사업 가운데 이미 받는 것의 이름. 있으면 협의에서 겹침을 확인한다 */
+  overlapsWith: string[];
   viaCenter: boolean; // 새 지역 기관 연계는 센터를 통해 (이미 연계해 오던 기관은 학교가 직접, 학교용 6·16·29쪽)
   source: string; // 가이드북 근거 쪽수
 }

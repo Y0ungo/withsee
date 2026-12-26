@@ -10,6 +10,8 @@
 //  - S2309 '현우': 보건실 잦은 방문만 → 기존 단일 사업 (보건 상담은 다른 영역과 겹칠 때만 추천)
 //  - S2321 '수아': 교육급여 대상이지만 학습 영향 기록 없음 → 신호 없음 (수급 사실만으로 켜지지 않음)
 //  - S2303 '도윤': 미인정 지각 2회 (기준 미만) → 신호 없음 (오탐 방지 확인용)
+//  - S2320: 준비물 미비 관찰, 교육비 명단에 없음 → 놓친 지원 확인(교육비)
+//  - S2328: 학교폭력 피해 1건, 지원 기록 없음 → 놓친 지원 확인(학교폭력)
 //  - S2315 '유나': 전입·이주배경 학적 표시 → 신호 없음, '기타' 사유 제안만
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -114,6 +116,10 @@ welfare.push({ id: S(21), type: "교육급여" });
 // --- 도윤 S2303 ---
 attendance.push({ id: S(3), date: schoolDay(4), kind: "지각", reason: "미인정" });
 attendance.push({ id: S(3), date: schoolDay(18), kind: "지각", reason: "미인정" });
+
+// --- 놓친 지원 확인 예시 (판단 단계는 '신호 없음' 그대로) ---
+observations.push({ id: S(20), date: schoolDay(7), authorRole: "미술", tag: "supplies_missing", note: "" });
+violence.push({ id: S(28), date: schoolDay(26), role: "피해" });
 
 // --- CSV 쓰기 ---
 const esc = (v) => {

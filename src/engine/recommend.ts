@@ -29,6 +29,23 @@ export function recommend(
     const rid = w.id === j.studentId ? resources.welfareTypeToResource[w.type] : undefined;
     if (rid) receiving.add(rid);
   }
+  for (const f of data.students.find((s) => s.id === j.studentId)?.flags ?? []) {
+    const rid = resources.flagToResource[f];
+    if (rid) receiving.add(rid);
+  }
+
+  // 대상이 겹치는 사업(학업중단·이주배경·특수교육 묶음) 중 이미 받는 것
+  const nameOf = new Map(
+    resources.rows.flatMap((r) => [...r.school, ...r.office, ...r.community].map((x) => [x.id, x.name] as [string, string])),
+  );
+  const overlapsWith = (id: string) => [
+    ...new Set(
+      resources.overlapGroups.groups
+        .filter((g) => g.resources.includes(id))
+        .flatMap((g) => g.resources.filter((x) => x !== id && receiving.has(x)))
+        .map((x) => nameOf.get(x) ?? x),
+    ),
+  ];
 
   const showOutside = j.level === "referral" || j.level === "crisis";
   const emotionOn = j.areas.some((a) => a.area === "emotion" && a.status === "on");
@@ -76,6 +93,7 @@ export function recommend(
           law: item.law || undefined,
           because,
           alreadyReceiving: receiving.has(item.id),
+          overlapsWith: receiving.has(item.id) ? [] : overlapsWith(item.id),
           viaCenter: tier === "community",
           source: row.source,
         });

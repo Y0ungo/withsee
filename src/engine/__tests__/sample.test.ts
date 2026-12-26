@@ -143,12 +143,76 @@ describe("중복 지원 방지", () => {
   });
 });
 
+import { findGaps } from "../gaps";
+describe("사각지대: 놓친 지원 확인", () => {
+  const gaps = (id: string, d: Dataset = data) =>
+    findGaps(judgeStudent(d.students.find((s) => s.id === id)!, { ...input, data: d }), d, BASE_RULES, AS_OF).map((g) => g.id);
+
+  it("교육비: 준비물 미비 관찰이 있는데 명단에 없으면 알리고, 판단 단계는 바꾸지 않는다", () => {
+    expect(gaps("S2320")).toEqual(["eduCost"]);
+    expect(judge("S2320").level).toBe("none");
+    expect(gaps("S2307")).not.toContain("eduCost"); // 이미 교육급여를 받음
+  });
+  it("교육비 명단을 불러오지 않았으면 빠졌다고 말하지 않는다", () => {
+    expect(gaps("S2320", { ...data, welfare: [] })).toEqual([]);
+  });
+  it("학교폭력: 피해가 한 건이어도 지원 기록이 없으면 알리고, 지원 중이면 알리지 않는다", () => {
+    expect(gaps("S2328")).toEqual(["violence"]);
+    const supports = [...data.supports, { id: "S2328", resourceId: "violence_support", start: "2026-11-20" }];
+    expect(gaps("S2328", { ...data, supports })).toEqual([]);
+    const violence = data.violence.map((v) => ({ ...v, role: "가해" as const }));
+    expect(gaps("S2328", { ...data, violence })).toEqual([]);
+  });
+  it("아동학대: 돌봄 공백만 있으면 방임 여부를 묻고, 이미 학대 의심으로 올라갔으면 묻지 않는다", () => {
+    const obs = (n: number) => ({ obsId: `t${n}`, id: "S2303", date: `2026-12-1${n}`, authorRole: "담임", tag: "guardian_unreachable" });
+    expect(gaps("S2303", { ...data, observations: [...data.observations, obs(0), obs(4)] })).toEqual(["neglect"]);
+    expect(gaps("S2318")).not.toContain("neglect");
+  });
+});
+
+describe("학업중단·이주배경·특수교육 겹침", () => {
+  const withStudent = (id: string, flags: string[], extra: Partial<Dataset> = {}): Dataset => ({
+    ...data,
+    ...extra,
+    students: data.students.map((s) => (s.id === id ? { ...s, flags } : s)),
+  });
+  const recs = (id: string, d: Dataset, marks = {}) =>
+    recommend(judgeStudent(d.students.find((s) => s.id === id)!, { ...input, data: d, marks: { [id]: marks } }), d, RESOURCES, AS_OF, marks);
+
+  it("특수교육대상자에게 특수교육대상자 지원을 새로 추천하지 않는다", () => {
+    const r = recs("S2325", withStudent("S2325", ["특수교육대상"]));
+    expect(r.find((x) => x.resourceId === "special_ed")?.alreadyReceiving).toBe(true);
+    expect(r.find((x) => x.resourceId === "basic_literacy")?.overlapsWith).toEqual(["특수교육대상자 지원"]);
+  });
+  it("학업중단숙려제를 받는 중이면 대안교실에 겹침 확인을 붙인다", () => {
+    const r = recs("S2307", { ...data, supports: [{ id: "S2307", resourceId: "dropout_deliberation", start: "2026-12-01" }] });
+    expect(r.find((x) => x.resourceId === "alt_class")?.overlapsWith).toEqual(["학업중단숙려제"]);
+  });
+  it("이주배경이라는 표시만으로 지원을 받는다고 보지 않는다", () => {
+    const r = recs("S2315", data, { other: ["이주배경·북한배경 적응"] });
+    expect(r.find((x) => x.resourceId === "korean_class")?.alreadyReceiving).toBe(false);
+  });
+  it("겹침 묶음의 자원 id가 모두 자원표에 있다", () => {
+    const ids = new Set(RESOURCES.rows.flatMap((r) => [...r.school, ...r.office, ...r.community].map((x) => x.id)));
+    for (const g of RESOURCES.overlapGroups.groups) for (const id of g.resources) expect(ids).toContain(id);
+  });
+});
+
 import { suggestTags } from "../memo";
 describe("메모 항목 제안 (로컬 규칙)", () => {
   it("낱말로 관찰 항목을 제안한다", () => {
     expect(suggestTags("요즘 점심에 혼자 있음")).toContain("isolated");
     expect(suggestTags("체육복을 계속 안 가져옴")).toContain("supplies_missing");
     expect(suggestTags("")).toEqual([]);
+  });
+});
+
+describe("진로 관찰", () => {
+  it("메모에서 제안하고 기록은 남지만 판단은 바꾸지 않는다", () => {
+    expect(suggestTags("진로 상담 때 걱정이 많음")).toContain("career_concern");
+    const obs = [1, 2, 3].map((n) => ({ obsId: `c${n}`, id: "S2303", date: `2026-12-1${n}`, authorRole: "진로", tag: "career_concern" }));
+    const j = judgeStudent(data.students.find((s) => s.id === "S2303")!, { ...input, data: { ...data, observations: [...data.observations, ...obs] } });
+    expect(j.level).toBe("none");
   });
 });
 
