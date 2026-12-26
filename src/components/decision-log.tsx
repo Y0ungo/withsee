@@ -1,4 +1,4 @@
-// 이유 한 줄 입력과 결정 기록. 로그인이 없는 시연본이라 사람 이름 대신 역할을 남긴다.
+// 이유 한 줄 입력과 결정 기록. 로그인이 아직 없어 사람 이름 대신 역할을 남긴다.
 import { useState } from "react";
 import { useStore } from "../state/store";
 

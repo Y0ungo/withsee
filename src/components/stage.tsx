@@ -4,8 +4,8 @@ import { useStore } from "../state/store";
 import type { StudentJudgement } from "../types";
 
 export function StageBar({ j }: { j: StudentJudgement }) {
-  const { state } = useStore();
-  const { current, who, todo } = stageOf(j.level, state.agenda[j.studentId], state.marks[j.studentId]);
+  const { state, attention } = useStore();
+  const { current, who, todo } = stageOf(j.level, state.agenda[j.studentId], state.marks[j.studentId], attention.get(j.studentId)?.status === "ready");
   return (
     <div className="stage">
       <ol className="steps" aria-label="운영 단계">

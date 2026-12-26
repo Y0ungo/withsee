@@ -3,6 +3,7 @@ import rulesJson from "./rules.json";
 import resourcesJson from "./resources.json";
 import tagsJson from "./observation-tags.json";
 import rolesJson from "./roles.json";
+import attentionJson from "./attention.json";
 import type { Area, Role, SpecialistField } from "../types";
 
 export type Window = number | "term";
@@ -43,6 +44,8 @@ export interface Rules {
   termStart: string;
   weeks: { signalWindow: number; persistenceWindow: number };
   stats: { minCell: number };
+  /** 이름 누르기: 몇 분이 누르면 질문할지, 며칠 뒤 다시 물을지 */
+  attention: { minTeachers: number; recheckDays: number };
   /** 학생이 참여하는 지원이 이 개수 이상이면 협의에서 확인하도록 알린다 */
   supportLoad: { reviewFrom: number };
   indicators: IndicatorDef[];
@@ -125,7 +128,16 @@ export const SPECIALIST_FIELDS = rolesJson.specialistFields as unknown as {
   label: string;
   areas: Area[];
 }[];
-export const DEMO = rolesJson.demo;
+export const SCHOOL = rolesJson.school;
+
+export interface QuestionDef {
+  tag: string;
+  to: string;
+  text: string;
+  recordAreas?: Area[];
+}
+export const TEACHERS: string[] = attentionJson.teachers;
+export const QUESTIONS = attentionJson.questions as QuestionDef[];
 
 export const AREA_LABEL: Record<Area, string> = {
   learning: "학습·진로",
@@ -148,6 +160,7 @@ export function applyOverrides(base: Rules, overrides: Overrides): Rules {
     else if (parts[0] === "weeks" && parts[1] === "signalWindow") rules.weeks.signalWindow = value;
     else if (parts[0] === "weeks" && parts[1] === "persistenceWindow") rules.weeks.persistenceWindow = value;
     else if (parts[0] === "stats" && parts[1] === "minCell") rules.stats.minCell = value;
+    else if (parts[0] === "attention" && (parts[1] === "minTeachers" || parts[1] === "recheckDays")) rules.attention[parts[1]] = value;
     else if (parts[0] === "supportLoad" && parts[1] === "reviewFrom") rules.supportLoad.reviewFrom = value;
     else {
       const ind = rules.indicators.find((i) => i.id === parts[0]);
@@ -169,6 +182,8 @@ export function editableParams(rules: Rules): { key: string; label: string; valu
     { key: "complexity.minAreas", label: "복합성: 신호가 켜진 영역 수 이상", value: rules.criteria.complexity.minAreas },
     { key: "stats.minCell", label: "학교 집계: 이 인원 미만은 숫자 숨김", value: rules.stats.minCell },
     { key: "supportLoad.reviewFrom", label: "받는 지원 점검: 참여하는 지원이 몇 개 이상이면 알릴지", value: rules.supportLoad.reviewFrom },
+    { key: "attention.minTeachers", label: "이름 누르기: 몇 분이 누르면 다른 선생님께 물을지", value: rules.attention.minTeachers },
+    { key: "attention.recheckDays", label: "이름 누르기: 한 분만 눌렀을 때 며칠 뒤 다시 물을지", value: rules.attention.recheckDays },
   ];
   for (const ind of rules.indicators) {
     ind.anyOf.forEach((c, i) => {

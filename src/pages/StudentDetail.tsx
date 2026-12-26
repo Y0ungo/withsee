@@ -17,12 +17,13 @@ import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from ".
 import { DecisionLog, ReasonForm } from "../components/decision-log";
 import { isFlagged } from "../engine/review";
 import { StageBar } from "../components/stage";
+import { AttentionFacts } from "../components/attention";
 import { Empty, LevelBadge, Notice, useStudents } from "../components/ui";
 
 const STATUS_TEXT = { requested: "협의 대기", selected: "지원대상 선정", single: "기존 단일 사업", referral: "교육(지원)청 의뢰 검토", hold: "보류" };
 
 export function StudentDetail() {
-  const { state, dispatch, rules, judgementOf } = useStore();
+  const { state, dispatch, rules, judgementOf, attention } = useStore();
   const { homeroom, byId } = useStudents();
   const [escalating, setEscalating] = useState(false);
   /** 이유를 묻는 중인 일: '해당 없음' 답 또는 요청 취소 */
@@ -80,6 +81,8 @@ export function StudentDetail() {
 
   // 함께봄이 협의 후보 이상으로 본 학생은 바로 요청, 아니면 담임이 아는 사정을 하나 이상 고른 뒤 요청
   const flagged = isFlagged(j.level);
+  // 선생님들의 마음에 걸림이 올라온 학생은 그것이 이유이므로 바로 요청할 수 있다
+  const noticed = attention.get(sid)?.status === "ready" ? attention.get(sid) : undefined;
   const log = (action: string, reason?: string) => dispatch({ type: "logDecision", studentId: sid, by: "담임", action, reason });
   const hasOwnReason = !!marks.noImprovement || !!marks.classImpact || (marks.other ?? []).length > 0 || !!marks.memo;
   const request = () => {
@@ -154,6 +157,13 @@ export function StudentDetail() {
         </Notice>
       )}
 
+      {noticed && (
+        <div className="panel">
+          <h4>선생님들이 마음에 걸려 함</h4>
+          <AttentionFacts a={noticed} />
+        </div>
+      )}
+
       <div className="ask">
         {agenda ? (
           <>
@@ -189,7 +199,7 @@ export function StudentDetail() {
                 className="primary large"
                 onClick={() => {
                   setStopping(null);
-                  if (flagged) request();
+                  if (flagged || noticed) request();
                   else setEscalating(true);
                 }}
               >

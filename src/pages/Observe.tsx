@@ -1,26 +1,193 @@
-// 관찰 남기기: 학생을 고르고 눈에 띈 항목 버튼을 누르면 끝. 한 줄 메모는 선택.
-// 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 줄인 것(일부는 15·32쪽). 매번 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
+// 살펴보기: 마음에 걸리는 학생의 이름만 누른다. 함께봄은 겹칠 때만 다른 선생님 한 분께 한 가지를 묻는다.
+// 본 것을 자세히 적는 것은 선택이다. 급한 일은 기다리지 않고 바로 알린다.
+// 항목 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 줄인 것(일부는 15·32쪽). 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
 import { useState } from "react";
 import { AREA_LABEL, OBSERVATION_TAGS, findCrisisWords } from "../config";
-import { AREA_IDS, type Area } from "../types";
+import { AREA_IDS, type Answer, type Area } from "../types";
 import { suggestTags } from "../engine/memo";
 import { useStore } from "../state/store";
-import { Empty, Notice, useStudents } from "../components/ui";
+import { Empty, Notice, studentLabel, useStudents } from "../components/ui";
 
-const AUTHORS = ["담임", "교과", "보건", "영양", "상담", "진로", "복지"];
+const ANSWERS: Answer["value"][] = ["네", "아니요", "모름"];
+
+export function useMe() {
+  const { state } = useStore();
+  return state.role === "homeroom" ? "담임" : state.me;
+}
 
 export function Observe() {
-  const { state, dispatch } = useStore();
-  const { homeroom, taught } = useStudents();
+  const { state, dispatch, rules, attention } = useStore();
+  const { homeroom, taught, byId } = useStudents();
+  const me = useMe();
   const students = state.role === "homeroom" ? homeroom : taught;
+  const [msg, setMsg] = useState("");
+
+  if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '자료 불러오기'에서 먼저 불러오세요.</Empty>;
+
+  const mine = new Set(state.flags.filter((f) => f.by === me).map((f) => f.studentId));
+  const questions = [...attention].filter(([, a]) => a.status === "asking" && a.question?.to === me);
+  const rechecks = [...attention].filter(([id, a]) => a.status === "recheck" && mine.has(id));
+  const classes = [...new Set(students.map((s) => `${s.grade}-${s.classNo}`))];
+
+  function tap(studentId: string) {
+    const on = mine.has(studentId);
+    dispatch({ type: on ? "untap" : "tap", studentId, by: me });
+    const name = byId.get(studentId)?.name;
+    // 누른 선생님에게 다른 사람이 눌렀는지, 기록에 변화가 있는지는 알려 주지 않는다
+    setMsg(
+      on
+        ? `${name} 학생 표시를 지웠습니다.`
+        : `${name} 학생을 기억해 두겠습니다. 필요하면 다른 선생님께 한 가지를 여쭤보거나, ${rules.attention.recheckDays}일 뒤 다시 여쭤볼게요.`,
+    );
+  }
+
+  return (
+    <section>
+      {questions.map(([id, a]) => (
+        <div key={id} className="panel ask">
+          <p className="muted">{me} 선생님께 드리는 질문 하나</p>
+          <h2>
+            {byId.get(id)?.name} 학생, {a.question!.text}
+          </h2>
+          <div className="ask-buttons">
+            {ANSWERS.map((value) => (
+              <button
+                key={value}
+                className="large"
+                onClick={() => {
+                  dispatch({ type: "answer", studentId: id, answer: { to: me, tag: a.question!.tag, value, date: state.asOf } });
+                  setMsg("답해 주셔서 고맙습니다. 담임 선생님께 전했습니다.");
+                }}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+          <p className="small muted">잘 모르면 '모름'을 누르세요.</p>
+        </div>
+      ))}
+
+      {rechecks.map(([id]) => (
+        <div key={id} className="panel ask">
+          <h2>{studentLabel(byId.get(id))} 학생이 아직 마음에 걸리나요?</h2>
+          <div className="ask-buttons">
+            <button
+              className="primary large"
+              onClick={() => {
+                dispatch({ type: "keepFlag", studentId: id, by: me });
+                setMsg("담임 선생님께 전했습니다.");
+              }}
+            >
+              네, 아직 걸려요
+            </button>
+            <button
+              className="large"
+              onClick={() => {
+                dispatch({ type: "untap", studentId: id, by: me });
+                setMsg("표시를 지웠습니다.");
+              }}
+            >
+              이제 괜찮아요
+            </button>
+          </div>
+        </div>
+      ))}
+
+      <div className="panel">
+        <h2>마음에 걸리는 학생이 있으면 이름만 눌러 주세요</h2>
+        <p className="muted">이유는 적지 않아도 되고, 매일 누를 필요도 없습니다. 다시 누르면 취소됩니다.</p>
+        {classes.map((c) => (
+          <div key={c} className="tag-group">
+            <span className="tag-place">{c}</span>
+            {students
+              .filter((s) => `${s.grade}-${s.classNo}` === c)
+              .map((s) => (
+                <button key={s.id} className={`tag ${mine.has(s.id) ? "on" : ""}`} aria-pressed={mine.has(s.id)} onClick={() => tap(s.id)}>
+                  {s.name}
+                </button>
+              ))}
+          </div>
+        ))}
+        <p className="msg" role="status">
+          {msg}
+        </p>
+      </div>
+
+      <details>
+        <summary>본 것을 자세히 남기기 (선택)</summary>
+        <DetailForm />
+      </details>
+      <details className="urgent">
+        <summary className="danger-text">자해·학대 의심처럼 급한 일</summary>
+        <UrgentForm />
+      </details>
+    </section>
+  );
+}
+
+function StudentSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { state } = useStore();
+  const { homeroom, taught } = useStudents();
+  return (
+    <label>
+      학생{" "}
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">고르세요</option>
+        {(state.role === "homeroom" ? homeroom : taught).map((s) => (
+          <option key={s.id} value={s.id}>
+            {studentLabel(s)}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function UrgentForm() {
+  const { state, dispatch } = useStore();
+  const me = useMe();
   const [sid, setSid] = useState("");
-  const [author, setAuthor] = useState(state.role === "homeroom" ? "담임" : "교과");
+  const [tag, setTag] = useState("");
+  const [msg, setMsg] = useState("");
+  return (
+    <div className="panel danger">
+      {/* 고위기 버튼은 교육청용 25쪽 즉시 대응 */}
+      <p>다른 확인을 기다리지 않고 교감·교장에게 바로 알립니다.</p>
+      <StudentSelect value={sid} onChange={setSid} />
+      <div className="tag-group crisis">
+        {OBSERVATION_TAGS.filter((t) => t.crisis).map((t) => (
+          <button key={t.id} className={`tag danger ${tag === t.id ? "on" : ""}`} aria-pressed={tag === t.id} onClick={() => setTag(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="actions">
+        <button
+          className="primary"
+          disabled={!sid || !tag}
+          onClick={() => {
+            dispatch({ type: "addObservation", obs: { obsId: `${Date.now()}-u`, id: sid, date: state.asOf, authorRole: me, tag } });
+            setMsg("교감·교장 화면의 '고위기 경보'에 올렸습니다.");
+            setSid("");
+            setTag("");
+          }}
+        >
+          바로 알리기
+        </button>
+        {msg && <span className="msg">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+function DetailForm() {
+  const { state, dispatch } = useStore();
+  const me = useMe();
+  const [sid, setSid] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [memo, setMemo] = useState("");
   const [msg, setMsg] = useState("");
   const [area, setArea] = useState<Area | null>(null);
-
-  if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '자료 불러오기'에서 시연 자료를 불러오세요.</Empty>;
 
   const crisisWords = findCrisisWords(memo);
   const memoTags = suggestTags(memo);
@@ -33,56 +200,17 @@ export function Observe() {
     tags.forEach((tag, i) =>
       dispatch({
         type: "addObservation",
-        obs: {
-          obsId: `${Date.now()}-${i}`,
-          id: sid,
-          date: state.asOf,
-          authorRole: author,
-          tag,
-          note: i === 0 && memo ? memo : undefined,
-        },
+        obs: { obsId: `${Date.now()}-${i}`, id: sid, date: state.asOf, authorRole: me, tag, note: i === 0 && memo ? memo : undefined },
       }),
     );
-    const crisis = tags.some((t) => OBSERVATION_TAGS.find((x) => x.id === t)?.crisis);
-    setMsg(crisis ? "저장했습니다. 고위기 항목이라 교감·교장 화면의 '고위기 경보'에 바로 올라갑니다." : "저장했습니다.");
+    setMsg("저장했습니다.");
     setPicked([]);
     setMemo("");
   }
 
   return (
-    <section>
-      {/* 버튼은 학교용 13쪽 주요 관찰 항목(예시). 고위기 버튼은 교육청용 25쪽 즉시 대응. */}
-      <p className="muted">매일 쓰지 않아도 됩니다. 눈에 띈 학생이 있을 때만 남기세요.</p>
-      <ol className="steps" aria-label="입력 순서">
-        <li className={sid ? "done" : ""}>학생 고르기</li>
-        <li className={area || picked.length ? "done" : ""}>영역 고르기</li>
-        <li className={picked.length || memo ? "done" : ""}>본 것 누르기</li>
-        <li>저장</li>
-      </ol>
-
-      <div className="panel">
-      <div className="row">
-        <label>
-          학생
-          <select value={sid} onChange={(e) => setSid(e.target.value)}>
-            <option value="">고르세요</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.grade}-{s.classNo} {s.number}번 {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          기록자
-          <select value={author} onChange={(e) => setAuthor(e.target.value)}>
-            {AUTHORS.map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-
+    <div className="panel">
+      <StudentSelect value={sid} onChange={setSid} />
       <div className="tag-group">
         <span className="tag-place">영역</span>
         {AREA_IDS.map((a) => (
@@ -101,31 +229,13 @@ export function Observe() {
           ))}
         </div>
       )}
-      {picked.length > 0 && (
-        <p className="small">
-          고른 항목: {picked.map((id) => OBSERVATION_TAGS.find((t) => t.id === id)?.label).join(", ")}
-        </p>
-      )}
-      </div>
-      <div className="panel danger">
-      <div className="tag-group crisis">
-        <span className="tag-place danger-text">고위기 (즉시 알림)</span>
-        {OBSERVATION_TAGS.filter((t) => t.crisis).map((t) => (
-          <button key={t.id} className={`tag danger ${picked.includes(t.id) ? "on" : ""}`} onClick={() => toggle(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      </div>
+      {picked.length > 0 && <p className="small">고른 항목: {picked.map((id) => OBSERVATION_TAGS.find((t) => t.id === id)?.label).join(", ")}</p>}
       <label className="block">
         한 줄 메모 (선택)
         <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder="예: 요즘 점심에 혼자 있음" />
       </label>
       {crisisWords.length > 0 && (
-        <Notice tone="warn">
-          메모에 '{crisisWords.join(", ")}' 낱말이 있습니다. 고위기 상황이면 위의 고위기 버튼을 눌러 주세요.
-        </Notice>
+        <Notice tone="warn">메모에 '{crisisWords.join(", ")}' 낱말이 있습니다. 급한 일이면 아래 '급한 일'로 알려 주세요.</Notice>
       )}
       {memoTags.length > 0 && (
         <div className="tag-group">
@@ -138,13 +248,12 @@ export function Observe() {
           ))}
         </div>
       )}
-
       <div className="actions">
         <button className="primary" onClick={save}>
           저장
         </button>
         {msg && <span className="msg">{msg}</span>}
       </div>
-    </section>
+    </div>
   );
 }

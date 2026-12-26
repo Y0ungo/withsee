@@ -1,4 +1,4 @@
-import { ROLES, SPECIALIST_FIELDS } from "./config";
+import { ROLES, SPECIALIST_FIELDS, TEACHERS } from "./config";
 import { useStore } from "./state/store";
 import { Start } from "./pages/Start";
 import { Observe } from "./pages/Observe";
@@ -50,6 +50,16 @@ export function App() {
       <div className="utility">
         <div className="inner">
           <span>기준일 {state.asOf}</span>
+          {role.id === "teacher" && (
+            <label>
+              선생님
+              <select value={state.me} onChange={(e) => dispatch({ type: "setMe", me: e.target.value })}>
+                {TEACHERS.filter((t) => t !== "담임").map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {role.id === "specialist" && (
             <label>
               담당 영역

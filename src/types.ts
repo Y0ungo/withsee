@@ -105,6 +105,24 @@ export const emptyDataset = (): Dataset => ({
   observations: [],
 });
 
+// ---------- 이름 누르기와 질문 하나 ----------
+
+/** 선생님이 '마음에 걸린다'고 학생 이름을 누른 것. 이유는 받지 않는다. */
+export interface Flag {
+  studentId: string;
+  by: string; // 누른 선생님 (담임·담당자 화면에는 보이지 않는다)
+  date: string;
+  /** 다시 물었을 때 '아직 걸려요'라고 답한 날 */
+  kept?: string;
+}
+
+export interface Answer {
+  to: string; // 질문을 받은 선생님
+  tag: string; // 관찰 항목 id
+  value: "네" | "아니요" | "모름";
+  date: string;
+}
+
 // ---------- 판단 결과 ----------
 
 export interface IndicatorResult {

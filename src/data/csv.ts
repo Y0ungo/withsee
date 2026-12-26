@@ -7,7 +7,7 @@ export type DatasetKey = Exclude<keyof Dataset, "observations"> | "observations"
 
 export interface CsvSchema {
   key: DatasetKey;
-  file: string; // 시연용 예시 파일 이름
+  file: string; // 예시 파일 이름
   title: string;
   source: string; // 학교에서 이 자료가 있는 곳
   columns: { name: string; field: string; required?: boolean; example: string }[];
@@ -119,7 +119,7 @@ export const CSV_SCHEMAS: CsvSchema[] = [
     key: "observations",
     file: "observations.csv",
     title: "교직원 관찰",
-    source: "함께봄 '관찰 남기기'에서 쌓임 (시연용 초기 기록)",
+    source: "함께봄 '관찰 남기기'에서 쌓임 (처음 불러오는 기록)",
     columns: [
       { name: "임시번호", field: "id", required: true, example: "S2301" },
       { name: "날짜", field: "date", required: true, example: "2026-11-05" },
