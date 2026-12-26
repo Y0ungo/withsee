@@ -56,7 +56,8 @@ export function CriteriaView({ j }: { j: StudentJudgement; rules?: Rules }) {
   );
 }
 
-const TIER_LABEL = { school: "교내", office: "교육(지원)청 학생맞춤통합지원센터", community: "지역 기관 (센터를 통해 연계)" };
+// 학교가 이미 연계해 오던 지역 기관은 학교가 직접 활용할 수 있다 (학교용 6·16·29쪽). 새 기관 연계는 센터가 맡는다 (교육청용 25쪽).
+const TIER_LABEL = { school: "교내", office: "교육(지원)청 학생맞춤통합지원센터", community: "지역 기관 (새 연계는 센터를 통해)" };
 
 // 추천 지원은 읽기 전용. 어떤 지원을 할지는 교감·교장이 협의 결정에서 고른다 (학교용 7·14쪽).
 export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: StudentJudgement }) {
@@ -74,6 +75,7 @@ export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: Stud
                 <li key={r.resourceId} className={r.alreadyReceiving ? "receiving" : ""}>
                   <strong>{r.name}</strong>
                   {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
+                  {r.overlapsWith.length > 0 && <span className="badge">겹침 확인: {r.overlapsWith.join(", ")} 받는 중</span>}
                   <span className="because">{r.because}</span>
                 </li>
               ))}

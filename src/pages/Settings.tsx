@@ -121,7 +121,7 @@ export function Settings() {
             <th>신호</th>
             <th>교내</th>
             <th>교육지원청</th>
-            <th>지역 기관 (센터를 통해)</th>
+            <th>지역 기관 (새 연계는 센터를 통해)</th>
           </tr>
         </thead>
         <tbody>

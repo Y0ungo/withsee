@@ -39,7 +39,7 @@ function describe(resourceId: string, resources: Resources, start?: string): Cur
 
 export const supportName = (id: string, resources: Resources = RESOURCES) => describe(id, resources).name;
 
-/** 기준일에 받고 있는 지원 (지원 이력 + 교육복지 명단). 같은 지원은 한 번만 센다. */
+/** 기준일에 받고 있는 지원 (지원 이력 + 교육복지 명단 + 학적 표시. recommend.ts의 '이미 받는 중'과 같은 기준). 같은 지원은 한 번만 센다. */
 export function currentSupports(studentId: string, data: Dataset, resources: Resources, asOf: string): CurrentSupport[] {
   const out = new Map<string, CurrentSupport>();
   for (const s of data.supports) {
@@ -48,6 +48,10 @@ export function currentSupports(studentId: string, data: Dataset, resources: Res
   }
   for (const w of data.welfare) {
     const rid = w.id === studentId ? resources.welfareTypeToResource[w.type] : undefined;
+    if (rid && !out.has(rid)) out.set(rid, describe(rid, resources));
+  }
+  for (const f of data.students.find((x) => x.id === studentId)?.flags ?? []) {
+    const rid = resources.flagToResource[f];
     if (rid && !out.has(rid)) out.set(rid, describe(rid, resources));
   }
   return [...out.values()];

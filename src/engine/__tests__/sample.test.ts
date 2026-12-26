@@ -81,6 +81,32 @@ describe("가상 학급 판단", () => {
     expect(j.areas.find((a) => a.area === "welfare")?.status).toBe("off");
   });
 
+  it("관찰이 없으면 '신호 없음'이 아니라 '정보 없음'이다 (관찰은 의무가 아니다)", () => {
+    const only = { ...emptyDataset(), students: data.students };
+    const statusOf = (d: Dataset) =>
+      judgeStudent(d.students.find((s) => s.id === "S2303")!, { ...input, data: d }).areas.map((a) => a.status);
+    expect(statusOf(only)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    // 검사를 치르지 않은 학생도 정서 영역은 '정보 없음'
+    const untested: Dataset = {
+      ...only,
+      assessments: [{ id: "S2303", basicLiteracy: "미응시", emotionalScreening: "미응시" }],
+    };
+    expect(statusOf(untested)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    // 기준에 못 미치는 관찰이라도 있으면 '신호 없음'
+    const seen: Dataset = {
+      ...only,
+      observations: [{ obsId: "t", id: "S2303", date: AS_OF, authorRole: "교과", tag: "face_dark" }],
+    };
+    expect(statusOf(seen)[1]).toBe("off");
+  });
+
+  it("위클래스 이용이 잦으면 정서 신호가 켜지고, 이미 지원받는 기간의 이용은 세지 않는다", () => {
+    const e4 = (id: string) => judge(id).areas.flatMap((a) => a.indicators).find((i) => i.id === "E4")!;
+    expect(e4("S2312").on).toBe(true);
+    expect(e4("S2312").basis).not.toMatch(/위클래스|Wee|상담/i); // 담임에게 상담 사실을 그대로 적지 않는다
+    expect(e4("S2325").on).toBe(false); // 하은: 9월부터 위클래스 지원 중
+  });
+
   it("도윤(S2303): 기준 미만의 지각은 신호가 아니다", () => {
     expect(judge("S2303").level).toBe("none");
   });
@@ -145,11 +171,70 @@ describe("받고 있는 지원 점검", () => {
     expect(ids).toContain("mental_health");
     for (const id of ["wee_center", "youth_counsel", "wee_class", "suicide_prevention"]) expect(ids).not.toContain(id);
   });
+  it("특수교육대상 표시는 추천과 똑같이 받고 있는 지원으로 센다", () => {
+    const d = { ...data, students: data.students.map((s) => (s.id === "S2325" ? { ...s, flags: ["특수교육대상"] } : s)) };
+    expect(currentSupports("S2325", d, RESOURCES, AS_OF).map((s) => s.resourceId)).toContain("special_ed");
+  });
   it("신호가 없는 영역의 지원은 이어 갈지 확인하고, 끝난 지원은 세지 않는다", () => {
     const on = (end?: string) => ({ ...data, supports: [{ id: "S2303", resourceId: "basic_literacy", start: "2026-09-01", end }] });
     const cur = currentSupports("S2303", on(), RESOURCES, AS_OF);
     expect(checkSupports(judge("S2303"), cur, [], RESOURCES, BASE_RULES).map((c) => c.kind)).toEqual(["quiet"]);
     expect(currentSupports("S2303", on("2026-10-01"), RESOURCES, AS_OF)).toEqual([]);
+  });
+});
+
+import { findGaps } from "../gaps";
+describe("사각지대: 놓친 지원 확인", () => {
+  const gaps = (id: string, d: Dataset = data) =>
+    findGaps(judgeStudent(d.students.find((s) => s.id === id)!, { ...input, data: d }), d, BASE_RULES, AS_OF).map((g) => g.id);
+
+  it("교육비: 준비물 미비 관찰이 있는데 명단에 없으면 알리고, 판단 단계는 바꾸지 않는다", () => {
+    expect(gaps("S2320")).toEqual(["eduCost"]);
+    expect(judge("S2320").level).toBe("none");
+    expect(gaps("S2307")).not.toContain("eduCost"); // 이미 교육급여를 받음
+  });
+  it("교육비 명단을 불러오지 않았으면 빠졌다고 말하지 않는다", () => {
+    expect(gaps("S2320", { ...data, welfare: [] })).toEqual([]);
+  });
+  it("학교폭력: 피해가 한 건이어도 지원 기록이 없으면 알리고, 지원 중이면 알리지 않는다", () => {
+    expect(gaps("S2328")).toEqual(["violence"]);
+    const supports = [...data.supports, { id: "S2328", resourceId: "violence_support", start: "2026-11-20" }];
+    expect(gaps("S2328", { ...data, supports })).toEqual([]);
+    const violence = data.violence.map((v) => ({ ...v, role: "가해" as const }));
+    expect(gaps("S2328", { ...data, violence })).toEqual([]);
+  });
+  it("아동학대: 돌봄 공백만 있으면 방임 여부를 묻고, 이미 학대 의심으로 올라갔으면 묻지 않는다", () => {
+    const obs = (n: number) => ({ obsId: `t${n}`, id: "S2303", date: `2026-12-1${n}`, authorRole: "담임", tag: "guardian_unreachable" });
+    expect(gaps("S2303", { ...data, observations: [...data.observations, obs(0), obs(4)] })).toEqual(["neglect"]);
+    expect(gaps("S2318")).not.toContain("neglect");
+  });
+});
+
+describe("학업중단·이주배경·특수교육 겹침", () => {
+  const withStudent = (id: string, flags: string[], extra: Partial<Dataset> = {}): Dataset => ({
+    ...data,
+    ...extra,
+    students: data.students.map((s) => (s.id === id ? { ...s, flags } : s)),
+  });
+  const recs = (id: string, d: Dataset, marks = {}) =>
+    recommend(judgeStudent(d.students.find((s) => s.id === id)!, { ...input, data: d, marks: { [id]: marks } }), d, RESOURCES, AS_OF, marks);
+
+  it("특수교육대상자에게 특수교육대상자 지원을 새로 추천하지 않는다", () => {
+    const r = recs("S2325", withStudent("S2325", ["특수교육대상"]));
+    expect(r.find((x) => x.resourceId === "special_ed")?.alreadyReceiving).toBe(true);
+    expect(r.find((x) => x.resourceId === "basic_literacy")?.overlapsWith).toEqual(["특수교육대상자 지원"]);
+  });
+  it("학업중단숙려제를 받는 중이면 대안교실에 겹침 확인을 붙인다", () => {
+    const r = recs("S2307", { ...data, supports: [{ id: "S2307", resourceId: "dropout_deliberation", start: "2026-12-01" }] });
+    expect(r.find((x) => x.resourceId === "alt_class")?.overlapsWith).toEqual(["학업중단숙려제"]);
+  });
+  it("이주배경이라는 표시만으로 지원을 받는다고 보지 않는다", () => {
+    const r = recs("S2315", data, { other: ["이주배경·북한배경 적응"] });
+    expect(r.find((x) => x.resourceId === "korean_class")?.alreadyReceiving).toBe(false);
+  });
+  it("겹침 묶음의 자원 id가 모두 자원표에 있다", () => {
+    const ids = new Set(RESOURCES.rows.flatMap((r) => [...r.school, ...r.office, ...r.community].map((x) => x.id)));
+    for (const g of RESOURCES.overlapGroups.groups) for (const id of g.resources) expect(ids).toContain(id);
   });
 });
 
@@ -159,6 +244,15 @@ describe("메모 항목 제안 (로컬 규칙)", () => {
     expect(suggestTags("요즘 점심에 혼자 있음")).toContain("isolated");
     expect(suggestTags("체육복을 계속 안 가져옴")).toContain("supplies_missing");
     expect(suggestTags("")).toEqual([]);
+  });
+});
+
+describe("진로 관찰", () => {
+  it("메모에서 제안하고 기록은 남지만 판단은 바꾸지 않는다", () => {
+    expect(suggestTags("진로 상담 때 걱정이 많음")).toContain("career_concern");
+    const obs = [1, 2, 3].map((n) => ({ obsId: `c${n}`, id: "S2303", date: `2026-12-1${n}`, authorRole: "진로", tag: "career_concern" }));
+    const j = judgeStudent(data.students.find((s) => s.id === "S2303")!, { ...input, data: { ...data, observations: [...data.observations, ...obs] } });
+    expect(j.level).toBe("none");
   });
 });
 
