@@ -2,6 +2,7 @@
 // 조건·판단식·출처 쪽수는 rules.json / resources.json에 있다. 화면에는 학생의 사실과 결과만 보인다.
 import { AREA_LABEL, type Rules } from "../config";
 import { buildCaseSummary, summaryToText } from "../engine/summary";
+import type { CurrentSupport, SupportCheck } from "../engine/support-check";
 import { useStore } from "../state/store";
 import type { Area, Recommendation, Student, StudentJudgement } from "../types";
 import { LevelBadge } from "./ui";
@@ -55,7 +56,8 @@ export function CriteriaView({ j }: { j: StudentJudgement; rules?: Rules }) {
   );
 }
 
-const TIER_LABEL = { school: "교내", office: "교육(지원)청 학생맞춤통합지원센터", community: "지역 기관 (센터를 통해 연계)" };
+// 학교가 이미 연계해 오던 지역 기관은 학교가 직접 활용할 수 있다 (학교용 6·16·29쪽). 새 기관 연계는 센터가 맡는다 (교육청용 25쪽).
+const TIER_LABEL = { school: "교내", office: "교육(지원)청 학생맞춤통합지원센터", community: "지역 기관 (새 연계는 센터를 통해)" };
 
 // 추천 지원은 읽기 전용. 어떤 지원을 할지는 교감·교장이 협의 결정에서 고른다 (학교용 7·14쪽).
 export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: StudentJudgement }) {
@@ -73,6 +75,7 @@ export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: Stud
                 <li key={r.resourceId} className={r.alreadyReceiving ? "receiving" : ""}>
                   <strong>{r.name}</strong>
                   {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
+                  {r.overlapsWith.length > 0 && <span className="badge">겹침 확인: {r.overlapsWith.join(", ")} 받는 중</span>}
                   <span className="because">{r.because}</span>
                 </li>
               ))}
@@ -83,11 +86,59 @@ export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: Stud
   );
 }
 
+/** 받고 있는 지원과 확인할 점. 근거는 engine/support-check.ts */
+export function CurrentSupportsView({
+  title,
+  supports,
+  checks,
+  onRemove,
+}: {
+  title: string;
+  supports: CurrentSupport[];
+  checks: SupportCheck[];
+  /** 담당자가 직접 적은 지원을 지울 때 */
+  onRemove?: (resourceId: string) => void;
+}) {
+  if (!supports.length) return null;
+  return (
+    <div className="panel">
+      <h4>
+        {title} {supports.length}개
+      </h4>
+      <div className="row">
+        {supports.map((s) => (
+          <span key={s.resourceId} className="badge">
+            {s.name}
+            {s.tier && s.tier !== "school" && " · 학교 밖"}
+            {onRemove && s.confirmedOn && (
+              <button className="link" aria-label={`${s.name} 지우기`} onClick={() => onRemove(s.resourceId)}>
+                지우기
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+      <SupportChecks checks={checks} />
+    </div>
+  );
+}
+
+export function SupportChecks({ checks }: { checks: SupportCheck[] }) {
+  if (!checks.length) return null;
+  return (
+    <ul className="support-checks" role="status">
+      {checks.map((c) => (
+        <li key={c.text}>{c.text}</li>
+      ))}
+    </ul>
+  );
+}
+
 // 협의 자료 초안. 항목은 교육청용 25쪽 의뢰서 내용(학생 정보, 변화양상, 지원 이력, 동의여부)을 따른다.
 export function CaseSummaryView({ student, j, recs }: { student: Student; j: StudentJudgement; recs: Recommendation[] }) {
   const { state, rules } = useStore();
   const agenda = state.agenda[student.id];
-  const sections = buildCaseSummary(student, j, recs, state.data, rules, agenda);
+  const sections = buildCaseSummary(student, j, recs, state.data, rules, state.asOf, agenda);
   return (
     <div className="summary">
       <div className="summary-head">

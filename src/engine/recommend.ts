@@ -2,7 +2,8 @@
 // 추천 순서와 범위 (자원표 order._근거):
 //  - 교내가 먼저 (학교용 6·16쪽)
 //  - 교육(지원)청 열은 '의뢰 검토'(학교 내 자원 없음·부족)이거나 고위기일 때만 (학교용 16쪽, 교육청용 25쪽)
-//  - 지역 기관은 교육지원청 센터가 선정·연계하므로 '센터를 통해 연계'로만 표시 (교육청용 25쪽)
+//  - 새 지역 기관은 교육지원청 센터가 선정·연계한다 (교육청용 25쪽). 학교가 이미 연계해 오던 기관은
+//    학교가 직접 활용할 수 있으므로 (학교용 6·16·29쪽) '새 연계는 센터를 통해'로 표시
 //  - 이미 받는 지원은 새로 추천하지 않고 '이미 받는 중'으로 표시 (학교용 16쪽 중복지원 최소화)
 import type { Resources } from "../config";
 import type { Dataset, HumanMarks, Recommendation, StudentJudgement } from "../types";
@@ -28,6 +29,23 @@ export function recommend(
     const rid = w.id === j.studentId ? resources.welfareTypeToResource[w.type] : undefined;
     if (rid) receiving.add(rid);
   }
+  for (const f of data.students.find((s) => s.id === j.studentId)?.flags ?? []) {
+    const rid = resources.flagToResource[f];
+    if (rid) receiving.add(rid);
+  }
+
+  // 대상이 겹치는 사업(학업중단·이주배경·특수교육 묶음) 중 이미 받는 것
+  const nameOf = new Map(
+    resources.rows.flatMap((r) => [...r.school, ...r.office, ...r.community].map((x) => [x.id, x.name] as [string, string])),
+  );
+  const overlapsWith = (id: string) => [
+    ...new Set(
+      resources.overlapGroups.groups
+        .filter((g) => g.resources.includes(id))
+        .flatMap((g) => g.resources.filter((x) => x !== id && receiving.has(x)))
+        .map((x) => nameOf.get(x) ?? x),
+    ),
+  ];
 
   const showOutside = j.level === "referral" || j.level === "crisis";
   const emotionOn = j.areas.some((a) => a.area === "emotion" && a.status === "on");
@@ -75,6 +93,7 @@ export function recommend(
           law: item.law || undefined,
           because,
           alreadyReceiving: receiving.has(item.id),
+          overlapsWith: receiving.has(item.id) ? [] : overlapsWith(item.id),
           viaCenter: tier === "community",
           source: row.source,
         });

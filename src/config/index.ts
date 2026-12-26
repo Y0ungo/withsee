@@ -13,6 +13,7 @@ export type Condition =
   | { type: "assignmentMissing"; windowWeeks: Window; min: number }
   | { type: "observation"; tags: string[]; windowWeeks: Window; min: number }
   | { type: "healthVisits"; windowWeeks: Window; min: number }
+  | { type: "weeVisits"; windowWeeks: Window; min: number }
   | { type: "violenceCases"; windowWeeks: Window; min: number }
   | { type: "studentFlag"; flags: string[] }
   | { type: "welfareWithObservation"; welfareTypes: string[]; tags: string[]; windowWeeks: Window; min: number };
@@ -42,6 +43,8 @@ export interface Rules {
   termStart: string;
   weeks: { signalWindow: number; persistenceWindow: number };
   stats: { minCell: number };
+  /** 학생이 참여하는 지원이 이 개수 이상이면 협의에서 확인하도록 알린다 */
+  supportLoad: { reviewFrom: number };
   indicators: IndicatorDef[];
   crisis: { signals: CrisisDef[] };
   criteria: {
@@ -84,7 +87,11 @@ export interface Resources {
   order: { emotionFirst: boolean; emotionFirstNote: string };
   rows: ResourceRow[];
   local: { entries: Record<string, string> };
+  /** 비용만 돕는 지원 (참여 시간이 들지 않아 개수에서 뺀다) */
+  costOnly: { ids: string[] };
   welfareTypeToResource: Record<string, string>;
+  flagToResource: Record<string, string>;
+  overlapGroups: { groups: { id: string; resources: string[]; source: string }[] };
 }
 
 export interface ObservationTag {
@@ -141,6 +148,7 @@ export function applyOverrides(base: Rules, overrides: Overrides): Rules {
     else if (parts[0] === "weeks" && parts[1] === "signalWindow") rules.weeks.signalWindow = value;
     else if (parts[0] === "weeks" && parts[1] === "persistenceWindow") rules.weeks.persistenceWindow = value;
     else if (parts[0] === "stats" && parts[1] === "minCell") rules.stats.minCell = value;
+    else if (parts[0] === "supportLoad" && parts[1] === "reviewFrom") rules.supportLoad.reviewFrom = value;
     else {
       const ind = rules.indicators.find((i) => i.id === parts[0]);
       const cond = ind?.anyOf[Number(parts[1])] as Record<string, unknown> | undefined;
@@ -160,6 +168,7 @@ export function editableParams(rules: Rules): { key: string; label: string; valu
     { key: "persistence.minWeeks", label: "지속성: 신호가 켜진 주 수 이상", value: rules.criteria.persistence.minWeeks },
     { key: "complexity.minAreas", label: "복합성: 신호가 켜진 영역 수 이상", value: rules.criteria.complexity.minAreas },
     { key: "stats.minCell", label: "학교 집계: 이 인원 미만은 숫자 숨김", value: rules.stats.minCell },
+    { key: "supportLoad.reviewFrom", label: "받는 지원 점검: 참여하는 지원이 몇 개 이상이면 알릴지", value: rules.supportLoad.reviewFrom },
   ];
   for (const ind of rules.indicators) {
     ind.anyOf.forEach((c, i) => {

@@ -43,6 +43,12 @@ export interface HealthVisit {
   date: string;
 }
 
+/** Wee클래스 이용. 날짜만 받고 상담 내용·사유는 받지 않는다. */
+export interface WeeVisit {
+  id: string;
+  date: string;
+}
+
 export interface ViolenceCase {
   id: string;
   date: string;
@@ -59,6 +65,8 @@ export interface SupportRecord {
   resourceId: string; // config/resources.json의 자원 id
   start: string;
   end?: string;
+  /** 담당자가 협의 전에 확인해 적은 날. 시작일을 모르므로 start에도 이 날을 넣는다 */
+  confirmedOn?: string;
 }
 
 export interface Observation {
@@ -77,6 +85,7 @@ export interface Dataset {
   assessments: AssessmentRecord[];
   assignments: AssignmentMissing[];
   healthVisits: HealthVisit[];
+  weeVisits: WeeVisit[];
   violence: ViolenceCase[];
   welfare: WelfareRecord[];
   supports: SupportRecord[];
@@ -89,6 +98,7 @@ export const emptyDataset = (): Dataset => ({
   assessments: [],
   assignments: [],
   healthVisits: [],
+  weeVisits: [],
   violence: [],
   welfare: [],
   supports: [],
@@ -165,7 +175,9 @@ export interface Recommendation {
   law?: string;
   because: string; // 어떤 지표 때문인지
   alreadyReceiving: boolean;
-  viaCenter: boolean; // 지역 기관은 센터를 통해 연계
+  /** 대상이 겹치는 사업 가운데 이미 받는 것의 이름. 있으면 협의에서 겹침을 확인한다 */
+  overlapsWith: string[];
+  viaCenter: boolean; // 새 지역 기관 연계는 센터를 통해 (이미 연계해 오던 기관은 학교가 직접, 학교용 6·16·29쪽)
   source: string; // 가이드북 근거 쪽수
 }
 
@@ -195,6 +207,7 @@ export interface AgendaItem {
   decidedSupports: string[]; // resourceId
   consent: boolean; // 학생·보호자 동의 확인. 외부 의뢰 전 필수 (법 제11조제3항)
   supportLog: { field: SpecialistField; text: string; at: string }[];
+  /** 겹치거나 몰린 지원을 어떻게 할지 협의에서 정한 내용 한 줄 (교육청용 37쪽 '협의 결과를 기록') */
   decisionNote?: string;
   /** 유관업무 담당자가 '지원 중'으로 표시한 분야 (현재 화면에서는 쓰지 않음) */
   supportingFields?: SpecialistField[];

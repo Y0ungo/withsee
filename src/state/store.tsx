@@ -52,6 +52,8 @@ type Action =
   | { type: "loadData"; data: Dataset; files: string[] }
   | { type: "addObservation"; obs: Observation }
   | { type: "updateObservation"; obs: Observation }
+  | { type: "addOutsideSupport"; studentId: string; resourceId: string }
+  | { type: "removeOutsideSupport"; studentId: string; resourceId: string }
   | { type: "mark"; studentId: string; patch: Partial<HumanMarks> }
   | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
   | { type: "cancelAgenda"; studentId: string }
@@ -85,7 +87,11 @@ const initial = (): AppState => ({
 function load(): AppState {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return { ...initial(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      // 예전에 저장한 자료에는 나중에 생긴 항목(위클래스 이용 등)이 없을 수 있어 빈 값으로 채운다.
+      return { ...initial(), ...saved, data: { ...emptyDataset(), ...saved.data } };
+    }
   } catch {
     /* 저장된 값이 깨졌으면 새로 시작 */
   }
@@ -110,6 +116,19 @@ function reducer(s: AppState, a: Action): AppState {
       return {
         ...s,
         data: { ...s.data, observations: s.data.observations.map((o) => (o.obsId === a.obs.obsId ? a.obs : o)) },
+      };
+    case "addOutsideSupport": {
+      const rec = { id: a.studentId, resourceId: a.resourceId, start: s.asOf, confirmedOn: s.asOf };
+      return { ...s, data: { ...s.data, supports: [...s.data.supports, rec] } };
+    }
+    case "removeOutsideSupport":
+      // 담당자가 적은 것만 지운다. 파일로 불러온 이력은 그대로 둔다
+      return {
+        ...s,
+        data: {
+          ...s.data,
+          supports: s.data.supports.filter((x) => !(x.confirmedOn && x.id === a.studentId && x.resourceId === a.resourceId)),
+        },
       };
     case "mark":
       return { ...s, marks: { ...s.marks, [a.studentId]: { ...s.marks[a.studentId], ...a.patch } } };
