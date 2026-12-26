@@ -1,10 +1,13 @@
-// 앱 상태. 시연본은 서버 없이 이 브라우저(localStorage)에만 저장한다.
+// 앱 상태. 지금은 서버 없이 이 브라우저(localStorage)에만 저장한다.
 // 실제 학교에서 여러 사람이 같은 기록을 보려면 학교·교육청 서버가 필요하다 (README '향후 과제').
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { BASE_RULES, applyOverrides, editableParams, type Overrides, type Rules } from "../config";
+import { attentionOf, type Attention } from "../engine/attention";
 import { judgeAll } from "../engine/judge";
 import type {
   AgendaItem,
+  Answer,
+  Flag,
   Dataset,
   DecisionEntry,
   HumanMarks,
@@ -33,6 +36,11 @@ export interface AppState {
   asOf: string;
   data: Dataset;
   loadedFiles: string[];
+  /** 지금 화면을 쓰는 교과·비교과 선생님 (로그인 대신 고른다) */
+  me: string;
+  /** 이름 누르기 기록과, 학생별 질문의 답 */
+  flags: Flag[];
+  answers: Record<string, Answer>;
   marks: Record<string, HumanMarks>;
   agenda: Record<string, AgendaItem>;
   /** 학생별 결정 기록 (언제, 누가, 무엇을, 왜) */
@@ -49,6 +57,11 @@ type Action =
   | { type: "setField"; field: SpecialistField }
   | { type: "go"; menu: string; student?: string | null }
   | { type: "setAsOf"; asOf: string }
+  | { type: "setMe"; me: string }
+  | { type: "tap"; studentId: string; by: string }
+  | { type: "untap"; studentId: string; by: string }
+  | { type: "keepFlag"; studentId: string; by: string }
+  | { type: "answer"; studentId: string; answer: Answer }
   | { type: "loadData"; data: Dataset; files: string[] }
   | { type: "addObservation"; obs: Observation }
   | { type: "updateObservation"; obs: Observation }
@@ -76,6 +89,9 @@ const initial = (): AppState => ({
   asOf: today(),
   data: emptyDataset(),
   loadedFiles: [],
+  me: "국어",
+  flags: [],
+  answers: {},
   marks: {},
   agenda: {},
   decisionLog: {},
@@ -108,6 +124,32 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, menu: a.menu, selectedStudent: a.student === undefined ? s.selectedStudent : a.student };
     case "setAsOf":
       return { ...s, asOf: a.asOf };
+    case "setMe":
+      return { ...s, me: a.me };
+    case "tap":
+      if (s.flags.some((f) => f.studentId === a.studentId && f.by === a.by)) return s;
+      return { ...s, flags: [...s.flags, { studentId: a.studentId, by: a.by, date: s.asOf }] };
+    case "untap": {
+      const flags = s.flags.filter((f) => !(f.studentId === a.studentId && f.by === a.by));
+      if (flags.some((f) => f.studentId === a.studentId)) return { ...s, flags };
+      // 누른 사람이 아무도 남지 않으면 질문의 답과 거기서 생긴 관찰도 지운다
+      const answers = { ...s.answers };
+      delete answers[a.studentId];
+      const observations = s.data.observations.filter((o) => o.obsId !== `q-${a.studentId}`);
+      return { ...s, flags, answers, data: { ...s.data, observations } };
+    }
+    case "keepFlag":
+      return {
+        ...s,
+        flags: s.flags.map((f) => (f.studentId === a.studentId && f.by === a.by ? { ...f, kept: s.asOf } : f)),
+      };
+    case "answer": {
+      const obsId = `q-${a.studentId}`;
+      const observations = s.data.observations.filter((o) => o.obsId !== obsId);
+      if (a.answer.value === "네")
+        observations.push({ obsId, id: a.studentId, date: a.answer.date, authorRole: a.answer.to, tag: a.answer.tag });
+      return { ...s, answers: { ...s.answers, [a.studentId]: a.answer }, data: { ...s.data, observations } };
+    }
     case "loadData":
       return { ...s, data: a.data, loadedFiles: a.files };
     case "addObservation":
@@ -202,6 +244,8 @@ interface Ctx {
   rules: Rules;
   judgements: StudentJudgement[];
   judgementOf: (id: string) => StudentJudgement | undefined;
+  /** 이름이 눌린 학생의 지금 상태 */
+  attention: Map<string, Attention>;
 }
 
 const StoreContext = createContext<Ctx | null>(null);
@@ -220,9 +264,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const byId = useMemo(() => new Map(judgements.map((j) => [j.studentId, j])), [judgements]);
 
+  const attention = useMemo(() => {
+    const out = new Map<string, Attention>();
+    for (const student of state.data.students) {
+      const a = attentionOf(student, {
+        data: state.data,
+        rules,
+        asOf: state.asOf,
+        flags: state.flags,
+        answer: state.answers[student.id],
+      });
+      if (a) out.set(student.id, a);
+    }
+    return out;
+  }, [state.data, rules, state.asOf, state.flags, state.answers]);
+
   const value = useMemo(
-    () => ({ state, dispatch, rules, judgements, judgementOf: (id: string) => byId.get(id) }),
-    [state, rules, judgements, byId],
+    () => ({ state, dispatch, rules, judgements, judgementOf: (id: string) => byId.get(id), attention }),
+    [state, rules, judgements, byId, attention],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

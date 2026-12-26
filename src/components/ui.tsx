@@ -1,6 +1,6 @@
 // 여러 화면에서 같이 쓰는 작은 조각들
 import type { ReactNode } from "react";
-import { AREA_LABEL, DEMO } from "../config";
+import { AREA_LABEL, SCHOOL } from "../config";
 import { useStore } from "../state/store";
 import type { Area, Level, Student, StudentJudgement } from "../types";
 
@@ -52,8 +52,8 @@ export function useStudents() {
   const { state } = useStore();
   const all = state.data.students;
   const byId = new Map(all.map((s) => [s.id, s]));
-  const homeroom = all.filter((s) => s.grade === DEMO.homeroomClass.grade && s.classNo === DEMO.homeroomClass.classNo);
-  const taught = all.filter((s) => DEMO.teacherClasses.some((c) => c.grade === s.grade && c.classNo === s.classNo));
+  const homeroom = all.filter((s) => s.grade === SCHOOL.homeroomClass.grade && s.classNo === SCHOOL.homeroomClass.classNo);
+  const taught = all.filter((s) => SCHOOL.teacherClasses.some((c) => c.grade === s.grade && c.classNo === s.classNo));
   return { all, byId, homeroom, taught };
 }
 

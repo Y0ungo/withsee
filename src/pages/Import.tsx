@@ -22,7 +22,7 @@ export function Import() {
     }
     dispatch({ type: "loadData", data, files: CSV_SCHEMAS.map((s) => s.file) });
     dispatch({ type: "setAsOf", asOf: SAMPLE_AS_OF });
-    setLog(["시연용 가상 학급(30명)을 불러왔습니다. 기준일을 " + SAMPLE_AS_OF + "로 맞췄습니다.", ...lines]);
+    setLog(["예시 학급(가상 학생 30명)을 불러왔습니다. 기준일을 " + SAMPLE_AS_OF + "로 맞췄습니다.", ...lines]);
   }
 
   async function onFiles(files: FileList | null) {
@@ -52,7 +52,7 @@ export function Import() {
       <Notice>이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 올리지 않습니다.</Notice>
       <div className="actions panel">
         <button className="primary large" onClick={loadSample}>
-          시연용 가상 학급 불러오기
+          예시 학급 불러오기
         </button>
         <label className="upload">
           <span aria-hidden="true">⇪</span> CSV 파일 선택

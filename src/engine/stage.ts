@@ -16,14 +16,14 @@ export interface StageInfo {
   todo: string;
 }
 
-export function stageOf(level: Level, agenda?: AgendaItem, marks: HumanMarks = {}): StageInfo {
+export function stageOf(level: Level, agenda?: AgendaItem, marks: HumanMarks = {}, noticed = false): StageInfo {
   if (!agenda) {
     if (needsStopReview(level, marks)) return { current: 0, who: "교감·교장", todo: "담임의 '해당 없음' 확인하기" };
     if (marks.verdict === "disagree") return { current: 0, todo: "'해당 없음'으로 마침" };
     // 긴급 사안은 수시 협의회 (학교용 14쪽)
     if (level === "crisis") return { current: 0, who: "담임 또는 교감·교장", todo: "긴급 협의에 올리기" };
     if (marks.verdict === "watch") return { current: 0, who: "담임", todo: "더 지켜본 뒤 다시 답하기" };
-    if (level === "none") return { current: 0, todo: "켜진 신호 없음" };
+    if (level === "none" && !noticed) return { current: 0, todo: "켜진 신호 없음" };
     return { current: 0, who: "담임", todo: "협의에 올릴지 답하기" };
   }
   switch (agenda.status) {

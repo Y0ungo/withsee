@@ -2,7 +2,7 @@
   "name": "withsee",
   "private": true,
   "version": "0.1.0",
-  "description": "함께봄: 학생맞춤통합지원 관찰·발견과 통합진단을 돕는 업무형 AI Agent (중학교, 시연용)",
+  "description": "함께봄: 학생맞춤통합지원 관찰·발견과 통합진단을 돕는 업무형 AI Agent (중학교)",
   "type": "module",
   "scripts": {
     "dev": "vite",
