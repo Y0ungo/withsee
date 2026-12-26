@@ -81,6 +81,25 @@ describe("가상 학급 판단", () => {
     expect(j.areas.find((a) => a.area === "welfare")?.status).toBe("off");
   });
 
+  it("관찰이 없으면 '신호 없음'이 아니라 '정보 없음'이다 (관찰은 의무가 아니다)", () => {
+    const only = { ...emptyDataset(), students: data.students };
+    const statusOf = (d: Dataset) =>
+      judgeStudent(d.students.find((s) => s.id === "S2303")!, { ...input, data: d }).areas.map((a) => a.status);
+    expect(statusOf(only)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    // 검사를 치르지 않은 학생도 정서 영역은 '정보 없음'
+    const untested: Dataset = {
+      ...only,
+      assessments: [{ id: "S2303", basicLiteracy: "미응시", emotionalScreening: "미응시" }],
+    };
+    expect(statusOf(untested)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    // 기준에 못 미치는 관찰이라도 있으면 '신호 없음'
+    const seen: Dataset = {
+      ...only,
+      observations: [{ obsId: "t", id: "S2303", date: AS_OF, authorRole: "교과", tag: "face_dark" }],
+    };
+    expect(statusOf(seen)[1]).toBe("off");
+  });
+
   it("도윤(S2303): 기준 미만의 지각은 신호가 아니다", () => {
     expect(judge("S2303").level).toBe("none");
   });

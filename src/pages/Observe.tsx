@@ -1,5 +1,5 @@
 // 관찰 남기기: 학생을 고르고 눈에 띈 항목 버튼을 누르면 끝. 한 줄 메모는 선택.
-// 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」. 매번 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
+// 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 줄인 것(일부는 15·32쪽). 매번 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
 import { useState } from "react";
 import { AREA_LABEL, OBSERVATION_TAGS, findCrisisWords } from "../config";
 import { AREA_IDS, type Area } from "../types";
@@ -52,6 +52,7 @@ export function Observe() {
   return (
     <section>
       {/* 버튼은 학교용 13쪽 주요 관찰 항목(예시). 고위기 버튼은 교육청용 25쪽 즉시 대응. */}
+      <p className="muted">매일 쓰지 않아도 됩니다. 눈에 띈 학생이 있을 때만 남기세요.</p>
       <ol className="steps" aria-label="입력 순서">
         <li className={sid ? "done" : ""}>학생 고르기</li>
         <li className={area || picked.length ? "done" : ""}>영역 고르기</li>

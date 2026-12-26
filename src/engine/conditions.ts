@@ -41,7 +41,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
       if (!row) return { met: false, dates: [], text: "검사 기록 없음", hasData: false };
       const value = row[cond.field];
       const name = cond.field === "basicLiteracy" ? "기초학력 진단" : "정서·행동특성검사";
-      return { met: cond.values.includes(value), dates: [], text: `${name} ${value}`, hasData: true };
+      return { met: cond.values.includes(value), dates: [], text: `${name} ${value}`, hasData: value !== "미응시" };
     }
 
     case "attendance": {
@@ -87,7 +87,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
         met: rows.length >= cond.min,
         dates: rows.map((r) => r.date),
         text: `${periodText(cond.windowWeeks)} 관찰 ${rows.length}건${labels ? ` (${labels})` : ""} (기준 ${cond.min}건)`,
-        hasData: true, // 관찰이 없다는 것도 정보다
+        hasData: rows.length > 0, // 관찰은 의무가 아니므로, 관찰이 없는 것은 '문제없음'이 아니라 '모름'이다
       };
     }
 
@@ -119,7 +119,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
         met: hit.length > 0,
         dates: [],
         text: hit.length ? `학적 표시: ${hit.join(", ")}` : "해당 학적 표시 없음",
-        hasData: true,
+        hasData: hit.length > 0, // 표시가 비어 있는 것만으로 그 영역을 확인했다고 보지 않는다
       };
     }
 
