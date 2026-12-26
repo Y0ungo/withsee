@@ -13,6 +13,7 @@ export type Condition =
   | { type: "assignmentMissing"; windowWeeks: Window; min: number }
   | { type: "observation"; tags: string[]; windowWeeks: Window; min: number }
   | { type: "healthVisits"; windowWeeks: Window; min: number }
+  | { type: "weeVisits"; windowWeeks: Window; min: number }
   | { type: "violenceCases"; windowWeeks: Window; min: number }
   | { type: "studentFlag"; flags: string[] }
   | { type: "welfareWithObservation"; welfareTypes: string[]; tags: string[]; windowWeeks: Window; min: number };

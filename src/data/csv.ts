@@ -73,6 +73,16 @@ export const CSV_SCHEMAS: CsvSchema[] = [
     ],
   },
   {
+    key: "weeVisits",
+    file: "wee.csv",
+    title: "위클래스 이용",
+    source: "위클래스 이용 기록 (상담 내용·사유 제외, 날짜만)",
+    columns: [
+      { name: "임시번호", field: "id", required: true, example: "S2301" },
+      { name: "이용일", field: "date", required: true, example: "2026-11-05" },
+    ],
+  },
+  {
     key: "violence",
     file: "violence.csv",
     title: "학교폭력 사안",

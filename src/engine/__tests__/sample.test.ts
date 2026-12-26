@@ -81,6 +81,32 @@ describe("가상 학급 판단", () => {
     expect(j.areas.find((a) => a.area === "welfare")?.status).toBe("off");
   });
 
+  it("관찰이 없으면 '신호 없음'이 아니라 '정보 없음'이다 (관찰은 의무가 아니다)", () => {
+    const only = { ...emptyDataset(), students: data.students };
+    const statusOf = (d: Dataset) =>
+      judgeStudent(d.students.find((s) => s.id === "S2303")!, { ...input, data: d }).areas.map((a) => a.status);
+    expect(statusOf(only)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    // 검사를 치르지 않은 학생도 정서 영역은 '정보 없음'
+    const untested: Dataset = {
+      ...only,
+      assessments: [{ id: "S2303", basicLiteracy: "미응시", emotionalScreening: "미응시" }],
+    };
+    expect(statusOf(untested)).toEqual(["unknown", "unknown", "unknown", "unknown"]);
+    // 기준에 못 미치는 관찰이라도 있으면 '신호 없음'
+    const seen: Dataset = {
+      ...only,
+      observations: [{ obsId: "t", id: "S2303", date: AS_OF, authorRole: "교과", tag: "face_dark" }],
+    };
+    expect(statusOf(seen)[1]).toBe("off");
+  });
+
+  it("위클래스 이용이 잦으면 정서 신호가 켜지고, 이미 지원받는 기간의 이용은 세지 않는다", () => {
+    const e4 = (id: string) => judge(id).areas.flatMap((a) => a.indicators).find((i) => i.id === "E4")!;
+    expect(e4("S2312").on).toBe(true);
+    expect(e4("S2312").basis).not.toMatch(/위클래스|Wee|상담/i); // 담임에게 상담 사실을 그대로 적지 않는다
+    expect(e4("S2325").on).toBe(false); // 하은: 9월부터 위클래스 지원 중
+  });
+
   it("도윤(S2303): 기준 미만의 지각은 신호가 아니다", () => {
     expect(judge("S2303").level).toBe("none");
   });

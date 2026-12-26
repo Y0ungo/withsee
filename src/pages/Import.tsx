@@ -77,7 +77,7 @@ export function Import() {
       )}
 
       <details>
-        <summary>파일 양식 보기 (9종)</summary>
+        <summary>파일 양식 보기 ({CSV_SCHEMAS.length}종)</summary>
       <table>
         <thead>
           <tr>
