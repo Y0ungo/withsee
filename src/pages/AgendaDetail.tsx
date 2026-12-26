@@ -8,9 +8,10 @@
 import { useState } from "react";
 import { RESOURCES, SPECIALIST_FIELDS } from "../config";
 import { recommend } from "../engine/recommend";
+import { checkSupports, currentSupports } from "../engine/support-check";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
-import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { AreasView, CaseSummaryView, CriteriaView, CurrentSupportsView, RecommendationsView, SupportChecks } from "../components/judgement";
 import { Empty, LevelBadge, Notice, studentLabel, useStudents } from "../components/ui";
 import { statusText } from "./AgendaList";
 import type { AgendaStatus } from "../types";
@@ -37,6 +38,9 @@ export function AgendaDetail() {
   const recs = recommend(j, state.data, RESOURCES, state.asOf, marks);
   const isAdmin = state.role === "admin";
   const field = SPECIALIST_FIELDS.find((f) => f.id === state.specialistField)!;
+  // 담당자에게는 자기 영역의 지원만 보인다 (내 영역 신호와 같은 열람 범위)
+  const current = currentSupports(sid, state.data, RESOURCES, state.asOf).filter((x) => isAdmin || (!!x.area && field.areas.includes(x.area)));
+  const checks = checkSupports(j, current, a.status === "selected" ? a.decidedSupports : [], RESOURCES, rules);
   const update = (patch: Partial<typeof a>) => dispatch({ type: "updateAgenda", studentId: sid, patch });
   const decide = (st: AgendaStatus) => {
     const next = a.status === st ? "requested" : st;
@@ -64,6 +68,8 @@ export function AgendaDetail() {
         <strong>{studentLabel(s)}</strong> <LevelBadge level={j.level} /> <span className="muted">{reasonLine(j)}</span>
       </div>
       {j.crisis.length > 0 && <Notice tone="warn">고위기: {j.crisis.map((c) => c.label).join(", ")}. 수시 협의회 대상입니다.</Notice>}
+
+      <CurrentSupportsView title={isAdmin ? "받고 있는 지원" : "내 영역에서 받고 있는 지원"} supports={current} checks={isAdmin && a.status === "selected" ? [] : checks} />
 
       {/* ───── 담당자: 의견 + 학교 자원 부족 ───── */}
       {!isAdmin && (
@@ -126,6 +132,19 @@ export function AgendaDetail() {
                     {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
                   </label>
                 ))}
+              {checks.length > 0 && (
+                <>
+                  <SupportChecks checks={checks} />
+                  <label className="block">
+                    겹치거나 많은 지원을 어떻게 할지 (선택)
+                    <input
+                      value={a.decisionNote ?? ""}
+                      onChange={(e) => update({ decisionNote: e.target.value })}
+                      placeholder="예: 상담은 한 곳으로 합치고 기초학력 지원은 다음 달부터"
+                    />
+                  </label>
+                </>
+              )}
             </div>
           )}
 

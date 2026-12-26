@@ -117,6 +117,33 @@ describe("중복 지원 방지", () => {
   });
 });
 
+import { checkSupports, currentSupports } from "../support-check";
+describe("받고 있는 지원 점검", () => {
+  const check = (id: string, planned: string[] = []) => {
+    const cur = currentSupports(id, data, RESOURCES, AS_OF);
+    return { cur, kinds: checkSupports(judge(id), cur, planned, RESOURCES, BASE_RULES).map((c) => c.kind) };
+  };
+  it("하은: 학교 상담과 학교 밖 상담이 같은 영역에서 겹치면 알린다", () => {
+    const { cur, kinds } = check("S2325");
+    expect(cur.map((s) => s.resourceId)).toEqual(["wee_class", "youth_counsel"]);
+    expect(kinds).toEqual(["overlap"]);
+  });
+  it("하은: 새 지원을 더해 기준 개수가 되면 몰림도 알리고, 이미 받는 지원은 두 번 세지 않는다", () => {
+    expect(check("S2325", ["wee_class"]).kinds).toEqual(["overlap"]);
+    expect(check("S2325", ["basic_literacy"]).kinds).toEqual(["overlap", "many"]);
+  });
+  it("민준: 교육급여처럼 비용만 돕는 지원은 개수에 넣지 않는다", () => {
+    expect(check("S2307").cur.map((s) => s.resourceId)).toEqual(["edu_benefit"]);
+    expect(check("S2307", ["dropout_deliberation", "teacher_guidance"]).kinds).toEqual(["overlap"]);
+  });
+  it("신호가 없는 영역의 지원은 이어 갈지 확인하고, 끝난 지원은 세지 않는다", () => {
+    const on = (end?: string) => ({ ...data, supports: [{ id: "S2303", resourceId: "basic_literacy", start: "2026-09-01", end }] });
+    const cur = currentSupports("S2303", on(), RESOURCES, AS_OF);
+    expect(checkSupports(judge("S2303"), cur, [], RESOURCES, BASE_RULES).map((c) => c.kind)).toEqual(["quiet"]);
+    expect(currentSupports("S2303", on("2026-10-01"), RESOURCES, AS_OF)).toEqual([]);
+  });
+});
+
 import { suggestTags } from "../memo";
 describe("메모 항목 제안 (로컬 규칙)", () => {
   it("낱말로 관찰 항목을 제안한다", () => {

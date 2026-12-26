@@ -5,7 +5,7 @@
 // 일부러 섞은 사례
 //  - S2307 '민준': 학습·진로(수업 결손, 과제 미제출) + 복지(교육급여 + 준비물 미비)가 여러 주 겹침 → 논의 후보
 //  - S2318 '서연': 학대 의심 관찰 + 연락 없는 연속 결석 → 고위기 즉시 확인
-//  - S2325 '하은': 기초학력 미도달 + 정서 관찰 반복, 이미 Wee클래스 이용 중 → 논의 후보, 중복 추천 제외
+//  - S2325 '하은': 기초학력 미도달 + 정서 관찰 반복, 이미 Wee클래스와 학교 밖 상담 이용 중 → 논의 후보, 지원 겹침 확인
 //  - S2312 '지호': 정서·행동 관심군만 → 기존 단일 사업
 //  - S2309 '현우': 보건실 잦은 방문만 → 기존 단일 사업 (보건 상담은 다른 영역과 겹칠 때만 추천)
 //  - S2321 '수아': 교육급여 대상이지만 학습 영향 기록 없음 → 신호 없음 (수급 사실만으로 켜지지 않음)
@@ -96,6 +96,8 @@ observations.push({ id: S(25), date: schoolDay(4), authorRole: "국어", tag: "f
 observations.push({ id: S(25), date: schoolDay(12), authorRole: "담임", tag: "withdrawn", note: "" });
 observations.push({ id: S(25), date: schoolDay(30), authorRole: "담임", tag: "face_dark", note: "" });
 supports.push({ id: S(25), resourceId: "wee_class", start: "2026-09-14", end: "" });
+// 학교 밖 상담도 함께 받는 중 → 같은 영역 지원이 겹쳐 협의에서 확인할 점으로 뜬다
+supports.push({ id: S(25), resourceId: "youth_counsel", start: "2026-10-12", end: "" });
 
 // --- 지호 S2312 ---
 assessments[11].emotionalScreening = "관심군";
