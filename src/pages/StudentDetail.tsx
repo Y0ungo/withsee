@@ -13,6 +13,7 @@ import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
 import { TREND_ICON, TREND_TEXT, trendOf } from "../engine/trend";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { StageBar } from "../components/stage";
 import { Empty, LevelBadge, Notice, useStudents } from "../components/ui";
 
 const STATUS_TEXT = { requested: "협의 대기", selected: "지원대상 선정", single: "기존 단일 사업", referral: "교육(지원)청 의뢰 검토", hold: "보류" };
@@ -134,6 +135,7 @@ export function StudentDetail() {
           </span>
         )}
       </div>
+      <StageBar j={j} />
 
       {/* 근거: 교육청용 25쪽 고위기 즉시 대응, 학교용 14쪽 긴급 사안 수시 협의회, 학교용 33쪽 아동복지법 제3조 */}
       {j.crisis.length > 0 && (
@@ -149,7 +151,8 @@ export function StudentDetail() {
             <p>
               {agenda.requestedAt} 요청 · 현재 <strong>{STATUS_TEXT[agenda.status]}</strong>
             </p>
-            {agenda.status === "requested" && (
+            {/* 담당자 의견이 달린 뒤에는 담임 혼자 안건과 의견을 지울 수 없다 (선정은 협의로 결정, 학교용 14쪽) */}
+            {agenda.status === "requested" && agenda.opinions.length === 0 && (
               <button className="link" onClick={() => dispatch({ type: "cancelAgenda", studentId: sid })}>
                 요청 취소
               </button>

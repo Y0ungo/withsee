@@ -13,16 +13,23 @@ export function statusText(a: AgendaItem): string {
   return { requested: "협의 대기", selected: "선정", single: "단일 사업", hold: "보류" }[a.status];
 }
 
+/** 지금 역할이 볼 수 있는 안건. 담당자는 자기 영역 신호가 있거나 고위기인 안건만 본다 (교육청용 23쪽 최소·필요 범위 정보 공유) */
+export function useVisibleAgenda(): AgendaItem[] {
+  const { state, judgementOf } = useStore();
+  const field = SPECIALIST_FIELDS.find((f) => f.id === state.specialistField)!;
+  return Object.values(state.agenda).filter((a) => {
+    if (state.role === "admin") return true;
+    const j = judgementOf(a.studentId);
+    return !!j && (j.level === "crisis" || j.areas.some((x) => x.status === "on" && field.areas.includes(x.area)));
+  });
+}
+
 export function AgendaList() {
   const { state, dispatch, judgementOf } = useStore();
   const { byId } = useStudents();
   const isAdmin = state.role === "admin";
   const field = SPECIALIST_FIELDS.find((f) => f.id === state.specialistField)!;
-  const items = Object.values(state.agenda).filter((a) => {
-    if (isAdmin) return true;
-    const j = judgementOf(a.studentId);
-    return !!j && (j.level === "crisis" || j.areas.some((x) => x.status === "on" && field.areas.includes(x.area)));
-  });
+  const items = useVisibleAgenda();
   items.sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.requestedAt.localeCompare(b.requestedAt));
   const crisisNotOnAgenda = isAdmin
     ? [...byId.keys()].map((id) => judgementOf(id)!).filter((j) => j?.level === "crisis" && !state.agenda[j.studentId])

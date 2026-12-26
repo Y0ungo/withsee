@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import type { AgendaItem } from "../../types";
+import { STAGES, stageOf } from "../stage";
+
+const item = (patch: Partial<AgendaItem> = {}): AgendaItem => ({
+  studentId: "s1",
+  requestedAt: "2026-12-18",
+  requestedBy: "담임",
+  urgent: false,
+  status: "requested",
+  opinions: [],
+  decidedSupports: [],
+  consent: false,
+  supportLog: [],
+  ...patch,
+});
+const opinions: AgendaItem["opinions"] = [{ field: "counseling", text: "상담 필요", at: "2026-12-18" }];
+const at = (a?: AgendaItem) => {
+  const s = stageOf("candidate", a);
+  return [STAGES[s.current], s.who, s.todo];
+};
+
+describe("운영 단계", () => {
+  it("안건이 없으면 관찰·발견이고 담임 차례다", () => {
+    expect(at()).toEqual(["관찰·발견", "담임", "협의에 올릴지 답하기"]);
+    expect(stageOf("candidate", undefined, { verdict: "disagree" }).who).toBeUndefined();
+  });
+
+  it("고위기는 담임의 답과 상관없이 긴급 협의가 다음이다", () => {
+    expect(stageOf("crisis", undefined, { verdict: "watch" }).todo).toBe("긴급 협의에 올리기");
+  });
+
+  it("통합진단은 담당자 의견 다음에 교감·교장 차례다", () => {
+    expect(at(item())).toEqual(["통합진단", "유관업무 담당자", "내 영역 의견 남기기"]);
+    expect(at(item({ opinions }))).toEqual(["통합진단", "교감·교장", "협의 결과 정하기"]);
+  });
+
+  it("단일 사업은 통합지원으로 넘어가지 않는다", () => {
+    expect(at(item({ status: "single" }))[0]).toBe("통합진단");
+  });
+
+  it("선정하면 동의 → 지원 고르기 → 지원 순서다", () => {
+    expect(at(item({ status: "selected" }))[2]).toBe("학생·보호자 동의 받기");
+    expect(at(item({ status: "selected", consent: true }))[2]).toBe("할 지원 고르기");
+    expect(at(item({ status: "selected", consent: true, decidedSupports: ["x"] }))[2]).toBe("정한 지원 하기");
+  });
+
+  it("센터 의뢰는 동의서 → 보내기 → 접수 순서다", () => {
+    const todo = (p: Partial<AgendaItem>) => at(item({ status: "referral", ...p }))[2];
+    expect(todo({})).toBe("학생·보호자 동의서 받기");
+    expect(todo({ consent: true })).toBe("센터에 의뢰서 보내기");
+    expect(todo({ consent: true, sentAt: "2026-12-18" })).toBe("의뢰서 접수");
+    expect(todo({ consent: true, sentAt: "2026-12-18", receivedAt: "2026-12-19" })).toBe("선정과 지원 정하기");
+  });
+});

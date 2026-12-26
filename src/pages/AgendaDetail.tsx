@@ -1,7 +1,7 @@
 // 안건 화면. 역할마다 할 일을 최소로 둔다.
 //  - 유관업무 담당자: 의견 한 줄 + [학교 자원 부족] 하나. 진단·지원은 협의에서 함께 정한다 (학교용 14쪽).
 //  - 교감·교장: 결정 하나(선정 / 단일 사업 / 센터 의뢰 / 보류). 교장 총괄·교감 조정 (학교용 7·14쪽).
-//      선정 → 할 지원에 체크.
+//      선정 → 동의 확인(학교용 6·30쪽) → 할 지원에 체크.
 //      센터 의뢰 → ① 동의서 확인(학교용 16쪽, 법 제11조제3항) ② 의뢰서 확인(학생 정보·변화양상·지원 이력·동의 여부, 교육청용 25쪽)
 //                 ③ [센터에 보내기] → '센터 접수 대기' → [센터 접수됨]. 접수 뒤 선정·연계는 센터가 한다 (교육청용 18·25쪽).
 //  - 실제 전송은 하지 않는다. 의뢰서는 인쇄·복사로 기관 절차에 따라 보내고, 함께봄은 상태만 기록한다.
@@ -11,8 +11,9 @@ import { recommend } from "../engine/recommend";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
 import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { StageBar } from "../components/stage";
 import { Empty, LevelBadge, Notice, studentLabel, useStudents } from "../components/ui";
-import { statusText } from "./AgendaList";
+import { statusText, useVisibleAgenda } from "./AgendaList";
 import type { AgendaStatus } from "../types";
 
 const DECISIONS: [AgendaStatus, string][] = [
@@ -26,8 +27,8 @@ export function AgendaDetail() {
   const { state, dispatch, rules, judgementOf } = useStore();
   const { byId } = useStudents();
   const [opinion, setOpinion] = useState("");
-  const items = Object.values(state.agenda);
-  const sid = state.selectedStudent && state.agenda[state.selectedStudent] ? state.selectedStudent : items[0]?.studentId;
+  const items = useVisibleAgenda();
+  const sid = items.find((x) => x.studentId === state.selectedStudent)?.studentId ?? items[0]?.studentId;
   if (!sid) return <Empty>아직 올라온 안건이 없습니다.</Empty>;
 
   const a = state.agenda[sid];
@@ -40,7 +41,8 @@ export function AgendaDetail() {
   const update = (patch: Partial<typeof a>) => dispatch({ type: "updateAgenda", studentId: sid, patch });
   const decide = (st: AgendaStatus) => {
     const next = a.status === st ? "requested" : st;
-    update({ status: next });
+    // 교내 지원 동의와 센터 의뢰 동의서(개인정보 수집·이용 포함)는 다르므로 결과를 바꾸면 다시 확인한다 (학교용 16쪽)
+    update({ status: next, consent: a.sentAt ? a.consent : false });
     dispatch({ type: "mark", studentId: sid, patch: { schoolResourceLacking: next === "referral" || (next !== "requested" && !!marks.schoolResourceLacking) } });
   };
   const fieldLabel = (id: string) => SPECIALIST_FIELDS.find((f) => f.id === id)?.label ?? "담당자";
@@ -63,6 +65,7 @@ export function AgendaDetail() {
       <div className="headline">
         <strong>{studentLabel(s)}</strong> <LevelBadge level={j.level} /> <span className="muted">{reasonLine(j)}</span>
       </div>
+      <StageBar j={j} />
       {j.crisis.length > 0 && <Notice tone="warn">고위기: {j.crisis.map((c) => c.label).join(", ")}. 수시 협의회 대상입니다.</Notice>}
 
       {/* ───── 담당자: 의견 + 학교 자원 부족 ───── */}
@@ -108,13 +111,20 @@ export function AgendaDetail() {
 
           {a.status === "selected" && (
             <div className="panel">
+              {/* 통합지원은 동의 절차 뒤에 시작한다 (학교용 6·30쪽, 법 제11조제3항) */}
+              <label className="check-row">
+                <input type="checkbox" checked={a.consent} onChange={(e) => update({ consent: e.target.checked })} />
+                학생·보호자 동의를 받았습니다
+              </label>
               <h4>할 지원 고르기</h4>
+              {!a.consent && <p className="small muted">동의를 받은 뒤 고를 수 있습니다.</p>}
               {recs
                 .filter((r) => r.tier === "school")
                 .map((r) => (
                   <label key={r.resourceId} className="check-row">
                     <input
                       type="checkbox"
+                      disabled={!a.consent}
                       checked={a.decidedSupports.includes(r.resourceId)}
                       onChange={(e) =>
                         update({
