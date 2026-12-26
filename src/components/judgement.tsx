@@ -73,6 +73,7 @@ export function RecommendationsView({ recs }: { recs: Recommendation[]; j?: Stud
                 <li key={r.resourceId} className={r.alreadyReceiving ? "receiving" : ""}>
                   <strong>{r.name}</strong>
                   {r.alreadyReceiving && <span className="badge receiving">이미 받는 중</span>}
+                  {r.overlapsWith.length > 0 && <span className="badge">겹침 확인: {r.overlapsWith.join(", ")} 받는 중</span>}
                   <span className="because">{r.because}</span>
                 </li>
               ))}

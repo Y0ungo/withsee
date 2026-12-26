@@ -85,6 +85,8 @@ export interface Resources {
   rows: ResourceRow[];
   local: { entries: Record<string, string> };
   welfareTypeToResource: Record<string, string>;
+  flagToResource: Record<string, string>;
+  overlapGroups: { groups: { id: string; resources: string[]; source: string }[] };
 }
 
 export interface ObservationTag {
