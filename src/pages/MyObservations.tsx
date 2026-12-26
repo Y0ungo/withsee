@@ -1,10 +1,17 @@
 // 내가 남긴 관찰. 모든 교사는 자기가 쓴 관찰만 보고, 다른 사람의 관찰이나 신호는 보지 않는다.
+// 관찰을 남긴 학생은 운영 단계 이름만 보여 준다. 다음 할 일, 결과, 의견은 보이지 않는다 (보스 결정, 2026-12-26).
+// 근거: 관찰·발견과 사후관리의 관찰은 모든 구성원의 일 (학교용 7쪽), 최소·필요 범위 정보 공유 (교육청용 23쪽).
 import { TAG_BY_ID } from "../config";
+import { STAGES, stageOf } from "../engine/stage";
 import { useStore } from "../state/store";
 import { Empty, studentLabel, useStudents } from "../components/ui";
 
 export function MyObservations() {
-  const { state } = useStore();
+  const { state, judgementOf } = useStore();
+  const stageName = (id: string) => {
+    const j = judgementOf(id);
+    return j ? STAGES[stageOf(j.level, state.agenda[id], state.marks[id]).current] : "";
+  };
   const { byId } = useStudents();
   // 시연본에는 로그인이 없으므로 '이 브라우저에서 남긴 관찰'을 내 관찰로 본다.
   const mine = state.data.observations.filter((o) => !o.obsId.startsWith("csv-")).reverse();
@@ -18,6 +25,7 @@ export function MyObservations() {
             <th>학생</th>
             <th>항목</th>
             <th>메모</th>
+            <th>학생의 지금 단계</th>
           </tr>
         </thead>
         <tbody>
@@ -27,6 +35,7 @@ export function MyObservations() {
               <td>{studentLabel(byId.get(o.id))}</td>
               <td>{TAG_BY_ID[o.tag]?.label ?? "메모"}</td>
               <td>{o.note}</td>
+              <td>{stageName(o.id)}</td>
             </tr>
           ))}
         </tbody>

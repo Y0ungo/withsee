@@ -145,6 +145,8 @@ export type Level = "crisis" | "referral" | "candidate" | "single" | "none";
 /** 사람이 남긴 표시 (담임·담당자·관리자) */
 export interface HumanMarks {
   verdict?: "agree" | "disagree" | "watch"; // 담임 답: 협의 요청=agree, 해당 없음=disagree, 더 지켜보기=watch
+  /** 교감·교장이 담임의 '해당 없음'을 확인했을 때의 판정 단계 */
+  stopConfirmedLevel?: Level;
   noImprovement?: boolean;
   classImpact?: boolean;
   other?: string[]; // 기타 O 사유
@@ -186,6 +188,14 @@ export type AgendaStatus = "requested" | "selected" | "single" | "referral" | "h
 
 /** 추천 하나에 대한 교사 피드백. 저장만 하고 판단에는 쓰지 않는다. */
 export type RecFeedback = "agree" | "disagree" | "later";
+
+/** 학생별 결정 기록 한 줄 */
+export interface DecisionEntry {
+  at: string;
+  by: string; // 역할 이름
+  action: string;
+  reason?: string;
+}
 
 export interface AgendaItem {
   studentId: string;
