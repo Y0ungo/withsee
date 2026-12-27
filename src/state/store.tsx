@@ -61,6 +61,7 @@ type Action =
   | { type: "tap"; studentId: string; by: string }
   | { type: "untap"; studentId: string; by: string }
   | { type: "keepFlag"; studentId: string; by: string }
+  | { type: "toggleReason"; studentId: string; by: string; reason: string }
   | { type: "answer"; studentId: string; answer: Answer }
   | { type: "loadData"; data: Dataset; files: string[] }
   | { type: "addObservation"; obs: Observation }
@@ -138,6 +139,15 @@ function reducer(s: AppState, a: Action): AppState {
       const observations = s.data.observations.filter((o) => o.obsId !== `q-${a.studentId}`);
       return { ...s, flags, answers, data: { ...s.data, observations } };
     }
+    case "toggleReason":
+      return {
+        ...s,
+        flags: s.flags.map((f) => {
+          if (f.studentId !== a.studentId || f.by !== a.by) return f;
+          const had = f.reasons ?? [];
+          return { ...f, reasons: had.includes(a.reason) ? had.filter((r) => r !== a.reason) : [...had, a.reason] };
+        }),
+      };
     case "keepFlag":
       return {
         ...s,
