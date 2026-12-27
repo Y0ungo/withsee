@@ -10,6 +10,9 @@ export function AttentionFacts({ a }: { a: Attention }) {
           ? `선생님 ${a.teachers.length}명이 시간이 지난 뒤에도 마음에 걸린다고 함`
           : `선생님 ${a.teachers.length}명이 마음에 걸린다고 누름`}
       </li>
+      {a.reasons.length > 0 && (
+        <li>선생님이 고른 이유: {a.reasons.map((r) => (r.count > 1 ? `${r.label}(${r.count}명)` : r.label)).join(", ")}</li>
+      )}
       <li>{a.records.length ? `기록에서 보이는 변화: ${a.records.join(", ")}` : "기록에서는 눈에 띄는 변화 없음"}</li>
       {a.answer && (
         <li>

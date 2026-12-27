@@ -8,6 +8,8 @@ export interface Attention {
   /** waiting: 지켜봄 / recheck: 누른 선생님께 다시 묻기 / asking: 다른 선생님 답 기다림 / ready: 담임이 볼 차례 */
   status: "waiting" | "recheck" | "asking" | "ready";
   teachers: string[];
+  /** 누른 선생님들이 선택으로 남긴 이유와 그 이유를 고른 분 수 (담임 화면 전용) */
+  reasons: { label: string; count: number }[];
   /** 관찰이 아닌 기록(출결·과제·보건 등)에서 보이는 변화 */
   records: string[];
   question?: QuestionDef;
@@ -42,7 +44,10 @@ export function attentionOf(
   const teachers = [...new Set(flags.map((f) => f.by))];
   const changes = recordChanges(student, data, rules, asOf);
   const kept = flags.some((f) => f.kept);
-  const base = { teachers, records: changes.map((c) => c.label), kept };
+  const counts = new Map<string, number>();
+  flags.flatMap((f) => f.reasons ?? []).forEach((r) => counts.set(r, (counts.get(r) ?? 0) + 1));
+  const reasons = [...counts].map(([label, count]) => ({ label, count }));
+  const base = { teachers, reasons, records: changes.map((c) => c.label), kept };
 
   if (answer) {
     const question = QUESTIONS.find((q) => q.tag === answer.tag);

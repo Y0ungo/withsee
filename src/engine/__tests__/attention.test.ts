@@ -32,6 +32,12 @@ describe("이름 누르기", () => {
   it("다시 물었을 때 아직 걸린다고 하면 담임에게 간다", () => {
     expect(look("박도윤", ["국어"], "2027-01-01", { kept: "2027-01-01" })!.status).toBe("ready");
   });
+  it("선택한 이유를 모아 담임용으로 넘기고, 질문과 판단은 그대로다", () => {
+    const plain = look("손하은", ["국어", "수학"])!;
+    const a = look("손하은", ["국어", "수학"], "2026-12-18", { reasons: ["친구 관계"] })!;
+    expect(a.reasons).toEqual([{ label: "친구 관계", count: 2 }]);
+    expect({ status: a.status, question: a.question }).toEqual({ status: plain.status, question: plain.question });
+  });
   it("누른 사람이 없으면 아무것도 만들지 않는다", () => {
     expect(look("박도윤", [])).toBeUndefined();
   });

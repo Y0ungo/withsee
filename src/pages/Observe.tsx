@@ -1,8 +1,8 @@
-// 살펴보기: 마음에 걸리는 학생의 이름만 누른다. 함께봄은 겹칠 때만 다른 선생님 한 분께 한 가지를 묻는다.
+// 살펴보기: 마음에 걸리는 학생의 이름을 누른다(이유는 선택, 담임만 봄). 함께봄은 겹칠 때만 다른 선생님 한 분께 한 가지를 묻는다.
 // 본 것을 자세히 적는 것은 선택이다. 급한 일은 기다리지 않고 바로 알린다.
 // 항목 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 줄인 것(일부는 15·32쪽). 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
 import { useState } from "react";
-import { AREA_LABEL, OBSERVATION_TAGS, findCrisisWords } from "../config";
+import { AREA_LABEL, OBSERVATION_TAGS, TAP_REASONS, findCrisisWords } from "../config";
 import { AREA_IDS, type Answer, type Area } from "../types";
 import { suggestTags } from "../engine/memo";
 import { useStore } from "../state/store";
@@ -21,6 +21,8 @@ export function Observe() {
   const me = useMe();
   const students = state.role === "homeroom" ? homeroom : taught;
   const [msg, setMsg] = useState("");
+  /** 방금 누른 학생. 이 학생의 이유 버튼만 보여 준다 */
+  const [last, setLast] = useState("");
 
   if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '자료 불러오기'에서 먼저 불러오세요.</Empty>;
 
@@ -32,6 +34,7 @@ export function Observe() {
   function tap(studentId: string) {
     const on = mine.has(studentId);
     dispatch({ type: on ? "untap" : "tap", studentId, by: me });
+    setLast(on ? "" : studentId);
     const name = byId.get(studentId)?.name;
     // 누른 선생님에게 다른 사람이 눌렀는지, 기록에 변화가 있는지는 알려 주지 않는다
     setMsg(
@@ -95,7 +98,7 @@ export function Observe() {
 
       <div className="panel">
         <h2>마음에 걸리는 학생이 있으면 이름만 눌러 주세요</h2>
-        <p className="muted">이유는 적지 않아도 되고, 매일 누를 필요도 없습니다. 다시 누르면 취소됩니다.</p>
+        <p className="muted">이유는 골라도 되고 안 골라도 됩니다. 매일 누를 필요도 없습니다. 다시 누르면 취소됩니다.</p>
         {classes.map((c) => (
           <div key={c} className="tag-group">
             <span className="tag-place">{c}</span>
@@ -108,6 +111,25 @@ export function Observe() {
               ))}
           </div>
         ))}
+        {mine.has(last) && (
+          <div className="tag-group" role="group" aria-label="이유 (선택)">
+            <span className="tag-place">{byId.get(last)?.name} · 이유 (선택)</span>
+            {TAP_REASONS.map((reason) => {
+              const on = state.flags.some((f) => f.studentId === last && f.by === me && f.reasons?.includes(reason));
+              return (
+                <button
+                  key={reason}
+                  className={`tag ${on ? "on" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => dispatch({ type: "toggleReason", studentId: last, by: me, reason })}
+                >
+                  {reason}
+                </button>
+              );
+            })}
+            <span className="hint small muted">안 골라도 저장됩니다. 고른 이유는 담임 선생님만 봅니다.</span>
+          </div>
+        )}
         <p className="msg" role="status">
           {msg}
         </p>

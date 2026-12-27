@@ -112,6 +112,8 @@ export interface Flag {
   studentId: string;
   by: string; // 누른 선생님 (담임·담당자 화면에는 보이지 않는다)
   date: string;
+  /** 선택으로 고른 이유. 담임에게만 보인다 */
+  reasons?: string[];
   /** 다시 물었을 때 '아직 걸려요'라고 답한 날 */
   kept?: string;
 }

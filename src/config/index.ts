@@ -138,6 +138,7 @@ export interface QuestionDef {
 }
 export const TEACHERS: string[] = attentionJson.teachers;
 export const QUESTIONS = attentionJson.questions as QuestionDef[];
+export const TAP_REASONS: string[] = attentionJson.reasons;
 
 export const AREA_LABEL: Record<Area, string> = {
   learning: "학습·진로",
