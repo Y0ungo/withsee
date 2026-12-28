@@ -2,13 +2,20 @@
 import { useState } from "react";
 import { CSV_SCHEMAS, detectSchema, mergeInto, parseCsv } from "../data/csv";
 import { useStore } from "../state/store";
+import { findGaps } from "../engine/gaps";
 import { emptyDataset } from "../types";
 import { Notice } from "../components/ui";
 
 const SAMPLE_AS_OF = "2026-12-18";
 
 export function Import() {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, rules, judgements } = useStore();
+  // 놓친 지원 확인은 원자료를 다루는 담당자에게만 보인다
+  const gaps = judgements.map((j) => ({ j, items: findGaps(j, state.data, rules, state.asOf) })).filter((g) => g.items.length > 0);
+  const nameOf = (id: string) => {
+    const s = state.data.students.find((x) => x.id === id);
+    return s ? `${s.grade}-${s.classNo} ${s.number}번 ${s.name}` : id;
+  };
   const [log, setLog] = useState<string[]>([]);
 
   async function loadSample() {
@@ -49,7 +56,7 @@ export function Import() {
 
   return (
     <section>
-      <Notice>이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 올리지 않습니다.</Notice>
+      <Notice>교감이 지정한 담당자만 올립니다. 담임에게는 원자료가 보이지 않습니다. 이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 올리지 않습니다.</Notice>
       <div className="actions panel">
         <button className="primary large" onClick={loadSample}>
           예시 학급 불러오기
@@ -74,6 +81,28 @@ export function Import() {
             ))}
           </div>
         </Notice>
+      )}
+
+      {gaps.length > 0 && (
+        <details>
+          <summary>놓친 지원 확인 ({gaps.length}명)</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>학생</th>
+                <th>확인할 지원</th>
+              </tr>
+            </thead>
+            <tbody>
+              {gaps.map(({ j, items }) => (
+                <tr key={j.studentId}>
+                  <td>{nameOf(j.studentId)}</td>
+                  <td>{items.map((g) => g.label).join(", ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       )}
 
       <details>

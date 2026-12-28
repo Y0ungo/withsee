@@ -43,8 +43,8 @@ export const CSV_SCHEMAS: CsvSchema[] = [
   {
     key: "assessments",
     file: "assessments.csv",
-    title: "기초학력 진단·정서행동특성검사",
-    source: "기초학력 진단 결과, 학생정서·행동특성검사 (등급만)",
+    title: "기초학력 진단·정서행동특성검사(1학년 결과)",
+    source: "기초학력 진단 결과, 1학년 때 실시한 학생정서·행동특성검사 (등급만)",
     columns: [
       { name: "임시번호", field: "id", required: true, example: "S2301" },
       { name: "기초학력", field: "basicLiteracy", required: true, example: "도달" },
@@ -54,8 +54,8 @@ export const CSV_SCHEMAS: CsvSchema[] = [
   {
     key: "assignments",
     file: "assignments.csv",
-    title: "과제 미제출",
-    source: "교과 기록",
+    title: "과제 미제출 (선택)",
+    source: "과제 미제출을 모아 기록하는 학교만",
     columns: [
       { name: "임시번호", field: "id", required: true, example: "S2301" },
       { name: "날짜", field: "date", required: true, example: "2026-11-05" },

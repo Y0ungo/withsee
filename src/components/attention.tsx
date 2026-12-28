@@ -14,6 +14,7 @@ export function AttentionFacts({ a }: { a: Attention }) {
         <li>선생님이 고른 이유: {a.reasons.map((r) => (r.count > 1 ? `${r.label}(${r.count}명)` : r.label)).join(", ")}</li>
       )}
       <li>{a.records.length ? `기록에서 보이는 변화: ${a.records.join(", ")}` : "기록에서는 눈에 띄는 변화 없음"}</li>
+      <li>쉬는 시간·점심시간 모습은 담임 선생님이 살펴 주세요</li>
       {a.answer && (
         <li>
           {a.answer.to} 선생님께 물은 '{TAG_BY_ID[a.answer.tag]?.label}': <strong>{a.answer.value}</strong>

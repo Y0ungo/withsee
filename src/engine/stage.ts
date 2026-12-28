@@ -1,7 +1,7 @@
 // 학생이 운영 단계 어디에 있는지와, 다음에 누가 무엇을 할지.
 // 단계 이름과 순서: 학교용 6쪽 운영 절차. 단계별로 맡는 사람: 학교용 7쪽 구성원별 역할.
 // 새로 저장하는 값 없이 안건 상태와 담임의 답에서 계산한다.
-import { canDecide, needsStopReview } from "./review";
+import { hasBasis, needsStopReview } from "./review";
 import type { AgendaItem, HumanMarks, Level } from "../types";
 
 /** 준비 단계(학교용 10~11쪽)는 학생별 절차가 아니라 학교 전체의 일이라 넣지 않는다. */
@@ -28,9 +28,9 @@ export function stageOf(level: Level, agenda?: AgendaItem, marks: HumanMarks = {
   }
   switch (agenda.status) {
     case "requested":
-      return !canDecide(agenda)
+      return !hasBasis(agenda)
         ? { current: 1, who: "유관업무 담당자", todo: "내 영역 의견 남기기" }
-        : { current: 1, who: "교감·교장", todo: "협의 결과 정하기" };
+        : { current: 1, who: "교감·교장", todo: "협의회 결정 기록하기" };
     case "hold":
       return { current: 1, who: "교감·교장", todo: "보류한 안건 다시 협의하기" };
     case "single":

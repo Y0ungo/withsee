@@ -8,12 +8,12 @@
 import { useState } from "react";
 import { RESOURCES, TAG_BY_ID } from "../config";
 import type { HumanMarks } from "../types";
-import { findGaps } from "../engine/gaps";
 import { recommend } from "../engine/recommend";
+import { maskForHomeroom } from "../engine/sensitive";
 import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
 import { TREND_ICON, TREND_TEXT, trendOf } from "../engine/trend";
-import { AreasView, CaseSummaryView, CriteriaView, RecommendationsView } from "../components/judgement";
+import { AreasView, CriteriaView, RecommendationsView } from "../components/judgement";
 import { DecisionLog, ReasonForm } from "../components/decision-log";
 import { isFlagged } from "../engine/review";
 import { StageBar } from "../components/stage";
@@ -70,8 +70,9 @@ export function StudentDetail() {
   const j = judgementOf(sid)!;
   const trend = trendOf(j, state.asOf);
   const marks = state.marks[sid] ?? {};
-  const recs = recommend(j, state.data, RESOURCES, state.asOf, marks);
-  const gaps = findGaps(j, state.data, rules, state.asOf);
+  const view = maskForHomeroom(j);
+  // 추천은 사업 이름만 보여 준다. 근거와 '받는 중' 표시는 원자료를 드러내므로 뺀다
+  const recs = recommend(j, state.data, RESOURCES, state.asOf, marks).map((r) => ({ ...r, because: "", alreadyReceiving: false, overlapsWith: [] }));
   const agenda = state.agenda[sid];
   const mark = (patch: Partial<HumanMarks>) => dispatch({ type: "mark", studentId: sid, patch });
   const suggestedOther = s.flags
@@ -257,15 +258,6 @@ export function StudentDetail() {
         )}
       </div>
 
-      {agenda && (
-        <>
-          <details>
-            <summary>협의 자료 초안 보기</summary>
-            <CaseSummaryView student={s} j={j} recs={recs} />
-          </details>
-        </>
-      )}
-
       {!escalating && (
         <details>
           <summary>담임이 아는 사정 (선택)</summary>
@@ -276,19 +268,9 @@ export function StudentDetail() {
       <DecisionLog studentId={sid} />
 
       <h3>영역별 신호</h3>
-      <AreasView j={j} rules={rules} />
-      <CriteriaView j={j} rules={rules} />
-
-      {gaps.length > 0 && (
-        <>
-          <h3>놓친 지원 확인</h3>
-          <ul>
-            {gaps.map((g) => (
-              <li key={g.id}>{g.ask}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      <p className="small muted">교육급여·위클래스·보건실·학교폭력·검사 원자료는 보이지 않습니다. 필요하면 담당자와 확인하세요.</p>
+      <AreasView j={view} rules={rules} />
+      <CriteriaView j={view} rules={rules} />
 
       <h3>추천 지원 <span className="badge">협의에서 결정</span></h3>
       <RecommendationsView recs={recs} />

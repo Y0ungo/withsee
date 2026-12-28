@@ -56,7 +56,7 @@ export function buildCaseSummary(
     { title: "변화양상", lines: change.length ? change.map(plain) : ["신호 없음"] },
     {
       title: "지원 이력",
-      lines: [...(history.length ? history : ["기존 지원 기록 없음"]), ...(agenda?.decisionNote ? [`겹친 지원 협의 결과 - ${agenda.decisionNote}`] : []), ...opinions.map((o) => `담당자 의견 - ${o}`)],
+      lines: [...(history.length ? history : ["기존 지원 기록 없음"]), ...(agenda?.decisionNote ? [`겹친 지원 협의 결과 - ${agenda.decisionNote}`] : []), ...opinions.map((o) => `담당자 의견 - ${o}`), ...(agenda?.noStaff && !agenda.opinions.length ? ["담당 교사가 없어 담당자 의견 없음"] : []), ...(agenda?.attendees ? [`협의회 참석 - ${agenda.attendees}`] : [])],
     },
     {
       title: "지원 조합·순서 초안",

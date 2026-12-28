@@ -40,7 +40,7 @@ export function evaluateCondition(cond: Condition, ctx: EvalContext): ConditionO
       const row = data.assessments.find((a) => a.id === sid);
       if (!row) return { met: false, dates: [], text: "검사 기록 없음", hasData: false };
       const value = row[cond.field];
-      const name = cond.field === "basicLiteracy" ? "기초학력 진단" : "정서·행동특성검사";
+      const name = cond.field === "basicLiteracy" ? "기초학력 진단" : "1학년 정서·행동특성검사";
       return { met: cond.values.includes(value), dates: [], text: `${name} ${value}`, hasData: value !== "미응시" };
     }
 

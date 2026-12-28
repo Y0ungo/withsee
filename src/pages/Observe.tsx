@@ -24,7 +24,7 @@ export function Observe() {
   /** 방금 누른 학생. 이 학생의 이유 버튼만 보여 준다 */
   const [last, setLast] = useState("");
 
-  if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. 담임 화면의 '자료 불러오기'에서 먼저 불러오세요.</Empty>;
+  if (students.length === 0) return <Empty>아직 불러온 학생 명단이 없습니다. '자료 담당자' 화면에서 먼저 불러옵니다.</Empty>;
 
   const mine = new Set(state.flags.filter((f) => f.by === me).map((f) => f.studentId));
   const questions = [...attention].filter(([, a]) => a.status === "asking" && a.question?.to === me);

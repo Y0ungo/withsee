@@ -33,7 +33,7 @@ describe("운영 단계", () => {
 
   it("통합진단은 담당자 의견 다음에 교감·교장 차례다", () => {
     expect(at(item())).toEqual(["통합진단", "유관업무 담당자", "내 영역 의견 남기기"]);
-    expect(at(item({ opinions }))).toEqual(["통합진단", "교감·교장", "협의 결과 정하기"]);
+    expect(at(item({ opinions }))).toEqual(["통합진단", "교감·교장", "협의회 결정 기록하기"]);
   });
 
   it("단일 사업은 통합지원으로 넘어가지 않는다", () => {
@@ -66,7 +66,9 @@ describe("두 사람 확인", () => {
 
   it("담당자 의견이 있거나 긴급이어야 결과를 정한다", () => {
     expect(canDecide(item())).toBe(false);
-    expect(canDecide(item({ opinions }))).toBe(true);
+    expect(canDecide(item({ opinions }))).toBe(false); // 참석자를 적어야 한다
+    expect(canDecide(item({ opinions, attendees: "교장, 교감" }))).toBe(true);
+    expect(canDecide(item({ noStaff: true, attendees: "교장, 교감" }))).toBe(true);
     expect(canDecide(item({ urgent: true }))).toBe(true);
     expect(at(item({ urgent: true }))[1]).toBe("교감·교장");
   });

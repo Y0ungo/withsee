@@ -3,6 +3,7 @@
 import { QUESTIONS, type QuestionDef, type Rules } from "../config";
 import type { Answer, Area, Dataset, Flag, Student } from "../types";
 import { judgeStudent } from "./judge";
+import { SENSITIVE_IDS, maskedLabel } from "./sensitive";
 
 export interface Attention {
   /** waiting: 지켜봄 / recheck: 누른 선생님께 다시 묻기 / asking: 다른 선생님 답 기다림 / ready: 담임이 볼 차례 */
@@ -20,7 +21,7 @@ export interface Attention {
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** 검사·진단·학적처럼 늘 켜져 있는 것은 '변화'가 아니므로 뺀다. */
-export function recordChanges(student: Student, data: Dataset, rules: Rules, asOf: string): { label: string; area: Area }[] {
+export function recordChanges(student: Student, data: Dataset, rules: Rules, asOf: string): { id: string; label: string; area: Area }[] {
   const j = judgeStudent(student, { data: { ...data, observations: [] }, rules, asOf });
   const persistent = new Set(rules.indicators.filter((i) => i.persistentByNature).map((i) => i.id));
   return j.areas.flatMap((a) => a.indicators.filter((i) => i.on && !persistent.has(i.id)));
@@ -47,7 +48,7 @@ export function attentionOf(
   const counts = new Map<string, number>();
   flags.flatMap((f) => f.reasons ?? []).forEach((r) => counts.set(r, (counts.get(r) ?? 0) + 1));
   const reasons = [...counts].map(([label, count]) => ({ label, count }));
-  const base = { teachers, reasons, records: changes.map((c) => c.label), kept };
+  const base = { teachers, reasons, records: [...new Set(changes.map((c) => (SENSITIVE_IDS.has(c.id) ? maskedLabel(c.area) : c.label)))], kept };
 
   if (answer) {
     const question = QUESTIONS.find((q) => q.tag === answer.tag);

@@ -18,7 +18,7 @@ describe("이름 누르기", () => {
   it("한 분이 눌러도 기록 변화가 있으면 다른 선생님께 질문 하나를 보낸다", () => {
     const a = look("조민준", ["국어"])!;
     expect(a.status).toBe("asking");
-    expect(a.question?.to).toBe("영양");
+    expect(a.question?.to).toBe("수학");
   });
   it("두 분이 누르면 누르지 않은 선생님께 묻는다", () => {
     const a = look("손하은", ["국어", "수학"])!;

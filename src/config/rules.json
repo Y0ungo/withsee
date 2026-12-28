@@ -117,8 +117,8 @@
     {
       "id": "E1",
       "area": "emotion",
-      "label": "정서·행동 관심군",
-      "condition": "학생정서·행동특성검사 관심군",
+      "label": "정서·행동 관심군(1학년 검사)",
+      "condition": "1학년 학생정서·행동특성검사 관심군",
       "question": "장기간 우울·불안 등 정서적 어려움이 지속적으로 관찰되는가",
       "data": "정서·행동특성검사(중1)",
       "persistentByNature": true,
