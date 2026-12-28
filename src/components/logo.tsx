@@ -19,6 +19,7 @@ const PATHS: Record<string, string> = {
   // 손 잡기(지원)
   specialist: "M12 21s-8-5-8-11a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z",
   // 서류(협의)
+  data: "M12 16V4m-5 5 5-5 5 5M5 20h14",
   admin: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
 };
 

@@ -119,7 +119,7 @@
       "id": "peer_conflict",
       "label": "또래 갈등",
       "area": "emotion",
-      "place": "교실·급식실",
+      "place": "교실",
       "keywords": [
         "다툼",
         "싸움",
@@ -140,18 +140,6 @@
         "복통",
         "보건실",
         "아프다"
-      ]
-    },
-    {
-      "id": "meal_refuse",
-      "label": "급식을 잘 먹지 않음",
-      "area": "health",
-      "place": "급식실",
-      "keywords": [
-        "급식",
-        "안 먹",
-        "밥을",
-        "식사"
       ]
     },
     {

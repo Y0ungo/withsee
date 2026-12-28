@@ -5,7 +5,7 @@
 export type Area = "learning" | "emotion" | "health" | "welfare";
 export const AREA_IDS: Area[] = ["learning", "emotion", "health", "welfare"];
 
-export type Role = "teacher" | "homeroom" | "specialist" | "admin";
+export type Role = "teacher" | "homeroom" | "specialist" | "admin" | "data";
 export type SpecialistField = "counseling" | "welfare" | "basicLiteracy" | "health";
 
 // ---------- 입력 자료 (CSV 한 파일 = 아래 배열 하나) ----------
@@ -229,6 +229,10 @@ export interface AgendaItem {
   supportLog: { field: SpecialistField; text: string; at: string }[];
   /** 겹치거나 몰린 지원을 어떻게 할지 협의에서 정한 내용 한 줄 (교육청용 37쪽 '협의 결과를 기록') */
   decisionNote?: string;
+  /** 해당 영역 담당 교사가 학교에 없어 의견 없이 진행하기로 함 */
+  noStaff?: boolean;
+  /** 협의회 참석자. 교감이 결과와 함께 기록한다 */
+  attendees?: string;
   /** 유관업무 담당자가 '지원 중'으로 표시한 분야 (현재 화면에서는 쓰지 않음) */
   supportingFields?: SpecialistField[];
   /** 교육(지원)청 센터에 의뢰서를 보낸 날 (교육청용 25쪽 '학교 접수': 의뢰서) */

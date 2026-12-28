@@ -13,7 +13,7 @@ import { useStore } from "../state/store";
 import { reasonLine } from "../components/card";
 import { AreasView, CaseSummaryView, CriteriaView, CurrentSupportsView, RecommendationsView, SupportChecks } from "../components/judgement";
 import { DecisionLog, ReasonForm } from "../components/decision-log";
-import { canDecide, decisionNeedsReason } from "../engine/review";
+import { canDecide, decisionNeedsReason, hasBasis } from "../engine/review";
 import { StageBar } from "../components/stage";
 import { Empty, LevelBadge, Notice, studentLabel, useStudents } from "../components/ui";
 import { statusText, useVisibleAgenda } from "./AgendaList";
@@ -55,7 +55,9 @@ export function AgendaDetail() {
   };
   const decide = (next: AgendaStatus, reason?: string) => {
     setPending(null);
-    const action = a.status === "requested" ? `협의 결과: ${decisionLabel(next)}` : `협의 결과 변경: ${decisionLabel(a.status)} → ${decisionLabel(next)}`;
+    const head = a.status === "requested" ? `협의회 결정: ${decisionLabel(next)}` : `협의회 결정 변경: ${decisionLabel(a.status)} → ${decisionLabel(next)}`;
+    const notes = [a.attendees?.trim() && `참석: ${a.attendees.trim()}`, a.opinions.length === 0 && "담당자 의견 없이 결정"].filter(Boolean);
+    const action = notes.length ? `${head} (${notes.join(" · ")})` : head;
     dispatch({ type: "logDecision", studentId: sid, by: "교감·교장", action, reason });
     // 교내 지원 동의와 센터 의뢰 동의서(개인정보 수집·이용 포함)는 다르므로 결과를 바꾸면 다시 확인한다 (학교용 16쪽)
     update({ status: next, consent: a.sentAt ? a.consent : false });
@@ -138,15 +140,34 @@ export function AgendaDetail() {
       {/* ───── 교감·교장: 결정 하나 ───── */}
       {isAdmin && (
         <div className="ask">
-          <h2>협의 결과</h2>
-          <div className="segmented" role="radiogroup" aria-label="협의 결과">
+          <h2>협의회 결정 기록</h2>
+          <label className="block">
+            협의회 참석자
+            <input value={a.attendees ?? ""} onChange={(e) => update({ attendees: e.target.value })} placeholder="예: 교장, 교감, 담임, 기초학력 담당" />
+          </label>
+          <div className="segmented" role="radiogroup" aria-label="협의회 결정">
             {DECISIONS.map(([id, label]) => (
               <button key={id} role="radio" aria-checked={a.status === id} disabled={!canDecide(a)} className={a.status === id ? "on" : ""} onClick={() => choose(id)}>
                 {label}
               </button>
             ))}
           </div>
-          {!canDecide(a) && <p className="small">담당자 의견이 하나 이상 있어야 결과를 정할 수 있습니다.</p>}
+          {!hasBasis(a) && (
+            <p className="small">
+              담당자 의견이 하나 이상 있어야 결정을 기록할 수 있습니다.{" "}
+              <button
+                className="link"
+                onClick={() => {
+                  update({ noStaff: true });
+                  dispatch({ type: "logDecision", studentId: sid, by: "교감·교장", action: "담당자 없음으로 넘김 (해당 담당 교사 없음)" });
+                }}
+              >
+                해당 담당 교사가 없으면 '담당자 없음'으로 넘기기
+              </button>
+            </p>
+          )}
+          {a.noStaff && a.opinions.length === 0 && <p className="small">담당자 없음: 담당자 의견 없이 결정한 것으로 기록됩니다.</p>}
+          {hasBasis(a) && !canDecide(a) && <p className="small">협의회 참석자를 적으면 결정을 고를 수 있습니다.</p>}
           {pending?.sid === sid && (
             <ReasonForm
               key={pending.next}

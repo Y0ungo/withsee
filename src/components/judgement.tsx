@@ -27,7 +27,7 @@ export function AreasView({ j, rules, onlyAreas }: { j: StudentJudgement; rules:
                 {on.map((i) => (
                   <li key={i.id} className="on">
                     {i.label}
-                    <div className="small muted">{plain(i.basis)}</div>
+                    {i.basis && <div className="small muted">{plain(i.basis)}</div>}
                   </li>
                 ))}
               </ul>
