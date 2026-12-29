@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { BASE_RULES, applyOverrides, editableParams, type Overrides, type Rules } from "../config";
 import { attentionOf, type Attention } from "../engine/attention";
 import { judgeAll } from "../engine/judge";
+import { addRequest, cancelRequest } from "../engine/request";
 import type {
   AgendaItem,
   Answer,
@@ -69,8 +70,8 @@ type Action =
   | { type: "addOutsideSupport"; studentId: string; resourceId: string }
   | { type: "removeOutsideSupport"; studentId: string; resourceId: string }
   | { type: "mark"; studentId: string; patch: Partial<HumanMarks> }
-  | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean }
-  | { type: "cancelAgenda"; studentId: string }
+  | { type: "requestAgenda"; studentId: string; by: string; urgent: boolean; reason?: string }
+  | { type: "cancelAgenda"; studentId: string; by: string }
   | { type: "logDecision"; studentId: string; by: string; action: string; reason?: string }
   | { type: "updateAgenda"; studentId: string; patch: Partial<AgendaItem> }
   | { type: "setOverrides"; overrides: Overrides }
@@ -186,24 +187,15 @@ function reducer(s: AppState, a: Action): AppState {
       return { ...s, marks: { ...s.marks, [a.studentId]: { ...s.marks[a.studentId], ...a.patch } } };
     case "cancelAgenda": {
       const cur = s.agenda[a.studentId];
-      if (!cur || cur.status !== "requested") return s;
+      if (!cur) return s;
+      const next = cancelRequest(cur, a.by);
       const agenda = { ...s.agenda };
-      delete agenda[a.studentId];
+      if (next) agenda[a.studentId] = next;
+      else delete agenda[a.studentId];
       return { ...s, agenda };
     }
     case "requestAgenda": {
-      if (s.agenda[a.studentId]) return s;
-      const item: AgendaItem = {
-        studentId: a.studentId,
-        requestedAt: s.asOf,
-        requestedBy: a.by,
-        urgent: a.urgent,
-        status: "requested",
-        opinions: [],
-        decidedSupports: [],
-        consent: false,
-        supportLog: [],
-      };
+      const item = addRequest(s.agenda[a.studentId], a.studentId, { by: a.by, at: s.asOf, reason: a.reason }, a.urgent);
       return { ...s, agenda: { ...s.agenda, [a.studentId]: item } };
     }
     case "logDecision": {

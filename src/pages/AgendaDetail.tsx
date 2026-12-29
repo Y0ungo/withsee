@@ -14,6 +14,7 @@ import { reasonLine } from "../components/card";
 import { AreasView, CaseSummaryView, CriteriaView, CurrentSupportsView, RecommendationsView, SupportChecks } from "../components/judgement";
 import { DecisionLog, ReasonForm } from "../components/decision-log";
 import { canDecide, decisionNeedsReason, hasBasis } from "../engine/review";
+import { requesterLabel, requestsOf } from "../engine/request";
 import { StageBar } from "../components/stage";
 import { Empty, LevelBadge, Notice, studentLabel, useStudents } from "../components/ui";
 import { statusText, useVisibleAgenda } from "./AgendaList";
@@ -87,6 +88,19 @@ export function AgendaDetail() {
       </div>
       <StageBar j={j} />
       {j.crisis.length > 0 && <Notice tone="warn">고위기: {j.crisis.map((c) => c.label).join(", ")}. 수시 협의회 대상입니다.</Notice>}
+
+      <div className="panel">
+        <h4>협의 요청</h4>
+        <ul className="obs-list">
+          {requestsOf(a).map((r) => (
+            <li key={r.by}>
+              <span className="date">{r.at}</span>
+              <span className="badge">{requesterLabel(r.by)}</span>
+              {r.reason && <span>{r.reason}</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <CurrentSupportsView
         title={isAdmin ? "받고 있는 지원" : "내 영역에서 받고 있는 지원"}
