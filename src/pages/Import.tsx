@@ -56,7 +56,7 @@ export function Import() {
 
   return (
     <section>
-      <Notice>교감이 지정한 담당자만 올립니다. 담임에게는 원자료가 보이지 않습니다. 이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 올리지 않습니다.</Notice>
+      <Notice>학교장(교장·교감)이 지정한 담당자만 올립니다. 담임에게는 원자료가 보이지 않습니다. 이름 대신 임시번호로 바꾼 파일을 올리세요. 상담 원문, 진단명, 소득 금액은 올리지 않습니다.</Notice>
       <div className="actions panel">
         <button className="primary large" onClick={loadSample}>
           예시 학급 불러오기
