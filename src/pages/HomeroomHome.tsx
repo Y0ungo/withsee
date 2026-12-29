@@ -2,6 +2,7 @@
 // 설계안 '교사 화면 설계': 맨 위 즉시 확인 띠는 있을 때만, 협의 후보 카드 최대 5개, 나머지 명단은 접어 둔다.
 // 순서는 점수 대신 결정 규칙의 순서 (즉시 확인 → 협의 후보: 겹친 영역 많은 순, 같으면 이어진 주 긴 순 → 단일 사업).
 import { useStore } from "../state/store";
+import { requesters, requestsOf } from "../engine/request";
 import { AttentionFacts } from "../components/attention";
 import { StudentCard, reasonLine } from "../components/card";
 import { AreaChips, Empty, LevelBadge, useStudents } from "../components/ui";
@@ -21,6 +22,9 @@ export function HomeroomHome() {
   const candidates = list.filter((j) => j.level === "candidate" || j.level === "referral");
   const single = list.filter((j) => j.level === "single");
   const noticed = [...attention].filter(([id, a]) => mine.has(id) && a.status === "ready");
+  // 다른 교사가 협의를 요청했는데 아래 카드에 나오지 않는 학생도 담임이 알 수 있게 한다
+  const shown = new Set([...noticed.map(([id]) => id), ...candidates.slice(0, MAX_CARDS).map((j) => j.studentId)]);
+  const requested = list.filter((j) => state.agenda[j.studentId] && !shown.has(j.studentId) && requestsOf(state.agenda[j.studentId]).some((r) => r.by !== "담임"));
   const open = (id: string) => dispatch({ type: "go", menu: "student", student: id });
 
   return (
@@ -80,7 +84,7 @@ export function HomeroomHome() {
                 </header>
                 <AttentionFacts a={a} />
                 {state.agenda[id] ? (
-                  <p className="meta">✓ 협의 요청함</p>
+                  <p className="meta">✓ {requesters(state.agenda[id])} 협의 요청함</p>
                 ) : state.marks[id]?.verdict === "watch" ? (
                   <p className="meta">더 지켜보는 중</p>
                 ) : state.marks[id]?.verdict === "disagree" ? (
@@ -95,6 +99,19 @@ export function HomeroomHome() {
         </>
       )}
 
+      {requested.length > 0 && (
+        <>
+          <h3>다른 선생님이 협의를 요청한 학생</h3>
+          <div className="cards">
+            {requested.map((j) => (
+              <StudentCard key={j.studentId} j={j} simple onOpen={() => open(j.studentId)}>
+                <p className="meta">✓ {requesters(state.agenda[j.studentId])} 협의 요청함</p>
+              </StudentCard>
+            ))}
+          </div>
+        </>
+      )}
+
       <h3>협의 후보</h3>
       {candidates.length === 0 ? (
         <p className="muted">지금은 협의 후보가 없습니다.</p>
@@ -103,7 +120,7 @@ export function HomeroomHome() {
           {candidates.slice(0, MAX_CARDS).map((j) => (
             <StudentCard key={j.studentId} j={j} simple onOpen={() => open(j.studentId)}>
               {state.agenda[j.studentId] ? (
-                <p className="meta">✓ 협의 요청함</p>
+                <p className="meta">✓ {requesters(state.agenda[j.studentId])} 협의 요청함</p>
               ) : state.marks[j.studentId]?.verdict === "watch" ? (
                 <p className="meta">더 지켜보는 중</p>
               ) : null}

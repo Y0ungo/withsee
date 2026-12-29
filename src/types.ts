@@ -217,10 +217,19 @@ export interface DecisionEntry {
   reason?: string;
 }
 
+/** 협의 요청 한 건. 요청은 교직원 누구나 할 수 있다 (법 제10조제2항, 학교용 14쪽) */
+export interface AgendaRequest {
+  by: string; // 담임, 교감, 또는 교사 이름표(국어, 보건 등)
+  at: string;
+  reason?: string;
+}
+
 export interface AgendaItem {
   studentId: string;
   requestedAt: string;
   requestedBy: string;
+  /** 협의를 요청한 사람들. 예전에 저장한 안건에는 없다 (engine/request.ts의 requestsOf로 읽는다) */
+  requests?: AgendaRequest[];
   urgent: boolean;
   status: AgendaStatus;
   opinions: { field: SpecialistField; text: string; at: string }[];

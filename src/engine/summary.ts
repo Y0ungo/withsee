@@ -3,6 +3,7 @@
 // 학교 안 협의에서도 같은 내용을 쓰므로 새 서식을 늘리지 않는다 (학교용 13쪽 '불필요한 서류 절차 지양').
 import { AREA_LABEL, RESOURCES, SPECIALIST_FIELDS, type Rules } from "../config";
 import { currentSupports, supportName } from "./support-check";
+import { requesterLabel, requestsOf } from "./request";
 import { plain } from "./text";
 
 import type { AgendaItem, Dataset, Recommendation, Student, StudentJudgement } from "../types";
@@ -43,6 +44,8 @@ export function buildCaseSummary(
     .filter((c) => c.value)
     .map((c) => c.label.replace(/ [A-Z]$/, ""));
   change.push(`선정 기준: ${met.length ? `${met.join("·")} 해당` : "해당 없음"}`);
+
+  for (const r of agenda ? requestsOf(agenda) : []) if (r.reason) change.push(`협의 요청 이유 (${requesterLabel(r.by)}): ${r.reason}`);
 
   const current = currentSupports(student.id, data, RESOURCES, asOf);
   const history = current.map((s) => `${s.name}${s.tier && s.tier !== "school" ? " [학교 밖]" : ""} (${s.confirmedOn ? `${s.confirmedOn} 담당자 확인` : s.start ? `${s.start}~진행 중` : "받는 중"})`);

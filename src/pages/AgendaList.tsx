@@ -4,6 +4,7 @@
 import { SPECIALIST_FIELDS } from "../config";
 import { useStore } from "../state/store";
 import { needsStopReview } from "../engine/review";
+import { requesters } from "../engine/request";
 import { StudentCard, reasonLine } from "../components/card";
 import { Empty, studentLabel, useStudents } from "../components/ui";
 import type { AgendaItem } from "../types";
@@ -15,7 +16,7 @@ export function statusText(a: AgendaItem): string {
 }
 
 /** 지금 역할이 볼 수 있는 안건. 담당자는 자기 영역 신호가 있거나 고위기인 안건만 본다 (교육청용 23쪽 최소·필요 범위 정보 공유).
- *  켜진 영역이 없는 안건(담임이 아는 사정으로 올린 학생)은 담당 영역을 정할 수 없어 모든 담당자가 본다. */
+ *  켜진 영역이 없는 안건(교사가 아는 사정으로 올린 학생)은 담당 영역을 정할 수 없어 모든 담당자가 본다. */
 export function useVisibleAgenda(): AgendaItem[] {
   const { state, judgementOf } = useStore();
   const field = SPECIALIST_FIELDS.find((f) => f.id === state.specialistField)!;
@@ -117,7 +118,7 @@ export function AgendaList() {
               <StudentCard key={a.studentId} j={j} simple cta={isAdmin ? "협의하기" : "의견 남기기"} onOpen={() => open(a.studentId)}>
                 <p className="meta">
                   <span className={`badge ${a.status === "requested" ? "" : "receiving"}`}>{statusText(a)}</span> {a.urgent ? "긴급 · " : ""}
-                  {a.requestedBy} 요청
+                  {requesters(a)} 요청
                 </p>
               </StudentCard>
             );

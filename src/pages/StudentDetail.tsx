@@ -1,6 +1,6 @@
 // 담임의 '학생 살펴보기'.
 // 담임이 정할 것은 하나: "이 학생을 협의에 올릴까요?" → [협의 요청] [더 지켜보기] [해당 없음].
-//  - 모든 학교 구성원은 선정을 요청할 수 있고, 선정·지원은 협의에서 정한다 (학교용 14쪽).
+//  - 모든 교사가 협의를 요청할 수 있고(담임은 여기, 다른 교사는 '관찰 남기기'), 선정·지원은 협의에서 정한다 (학교용 14쪽).
 //  - 답은 교사 확인 기록(verdict)으로도 쓴다: 협의 요청=agree, 해당 없음=disagree, 더 지켜보기=watch. 기준값 점검 표에 모인다.
 //  - 지원 필요성(N)·기타(O)는 사람만 아는 사정이라 (학교용 15쪽 ➌➍), 함께봄이 협의 후보로 보지 않은 학생을
 //    담임이 올리려 할 때만 묻는다. 그 밖에는 '담임이 아는 사정'에 접어 둔다.
@@ -15,6 +15,7 @@ import { reasonLine } from "../components/card";
 import { TREND_ICON, TREND_TEXT, trendOf } from "../engine/trend";
 import { AreasView, CriteriaView, RecommendationsView } from "../components/judgement";
 import { DecisionLog, ReasonForm } from "../components/decision-log";
+import { canCancel, requesterLabel, requestsOf } from "../engine/request";
 import { isFlagged } from "../engine/review";
 import { StageBar } from "../components/stage";
 import { AttentionFacts } from "../components/attention";
@@ -168,23 +169,30 @@ export function StudentDetail() {
       <div className="ask">
         {agenda ? (
           <>
-            <h2>✓ 협의를 요청했습니다</h2>
+            <h2>{requestsOf(agenda).some((r) => r.by === "담임") ? "✓ 협의를 요청했습니다" : "✓ 협의 안건에 올라 있습니다"}</h2>
             <p>
               {agenda.requestedAt} 요청 · 현재 <strong>{STATUS_TEXT[agenda.status]}</strong>
             </p>
+            {requestsOf(agenda)
+              .filter((r) => r.by !== "담임")
+              .map((r) => (
+                <p key={r.by} className="small">
+                  {requesterLabel(r.by)} 요청{r.reason ? `: ${r.reason}` : ""}
+                </p>
+              ))}
             {/* 담당자 의견이 달린 뒤에는 담임 혼자 안건과 의견을 지울 수 없다 (선정은 협의로 결정, 학교용 14쪽) */}
-            {agenda.status === "requested" && agenda.opinions.length === 0 && (
+            {canCancel(agenda, "담임") && (
               <button className="link" onClick={() => setStopping("cancel")}>
                 요청 취소
               </button>
             )}
-            {stopping === "cancel" && agenda.status === "requested" && agenda.opinions.length === 0 && (
+            {stopping === "cancel" && canCancel(agenda, "담임") && (
               <ReasonForm
                 key={sid}
                 title="요청을 취소하는 이유"
                 action="요청 취소하기"
                 onSubmit={(reason) => {
-                  dispatch({ type: "cancelAgenda", studentId: sid });
+                  dispatch({ type: "cancelAgenda", studentId: sid, by: "담임" });
                   log("협의 요청 취소", reason);
                   setStopping(null);
                 }}

@@ -1,10 +1,12 @@
 // 살펴보기: 마음에 걸리는 학생의 이름을 누른다(이유는 선택, 담임만 봄). 함께봄은 겹칠 때만 다른 선생님 한 분께 한 가지를 묻는다.
+// 모든 교사는 협의가 필요하다고 보면 교감·교장에게 바로 협의를 요청할 수 있다.
 // 본 것을 자세히 적는 것은 선택이다. 급한 일은 기다리지 않고 바로 알린다.
 // 항목 버튼은 가이드북 학교용 13쪽 「주요 관찰 항목(예시)」를 줄인 것(일부는 15·32쪽). 모든 항목을 체크하게 하지 않는다(같은 쪽 '체크리스트 지양').
 import { useState } from "react";
 import { AREA_LABEL, OBSERVATION_TAGS, TAP_REASONS, findCrisisWords } from "../config";
 import { AREA_IDS, type Answer, type Area } from "../types";
 import { suggestTags } from "../engine/memo";
+import { requesterLabel, requestsOf } from "../engine/request";
 import { useStore } from "../state/store";
 import { Empty, Notice, studentLabel, useStudents } from "../components/ui";
 
@@ -135,6 +137,8 @@ export function Observe() {
         </p>
       </div>
 
+      {state.role === "teacher" && <RequestForm key={me} tapped={mine.has(last) ? last : ""} />}
+
       <details>
         <summary>본 것을 자세히 남기기 (선택)</summary>
         <DetailForm />
@@ -162,6 +166,88 @@ function StudentSelect({ value, onChange }: { value: string; onChange: (id: stri
         ))}
       </select>
     </label>
+  );
+}
+
+/** 모든 교사의 협의 요청. 교감·교장의 협의 안건으로 바로 간다 (법 제10조제2항, 학교용 14쪽).
+ *  이미 다른 사람이 올렸는지, 어떤 신호가 있는지는 알려 주지 않는다. */
+function RequestForm({ tapped }: { tapped: string }) {
+  const { state, dispatch, judgementOf } = useStore();
+  const { byId } = useStudents();
+  const me = useMe();
+  const [open, setOpen] = useState(false);
+  const [sid, setSid] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const [msg, setMsg] = useState("");
+  const crisisWords = findCrisisWords(text);
+  const reason = [...picked, text.trim()].filter(Boolean).join(", ");
+  const already = !!state.agenda[sid] && requestsOf(state.agenda[sid]).some((r) => r.by === me);
+
+  function send() {
+    dispatch({ type: "requestAgenda", studentId: sid, by: me, urgent: judgementOf(sid)?.level === "crisis", reason });
+    dispatch({ type: "logDecision", studentId: sid, by: requesterLabel(me), action: "협의 요청", reason });
+    setMsg(`${byId.get(sid)?.name} 학생의 협의를 교감·교장에게 요청했습니다.`);
+    setOpen(false);
+    setSid("");
+    setPicked([]);
+    setText("");
+  }
+
+  return (
+    <div className="panel">
+      <h2>협의가 필요한 학생이 있나요?</h2>
+      <p className="muted">담임이 아니어도 요청할 수 있습니다. 교감·교장에게 바로 갑니다.</p>
+      {!open ? (
+        <div className="actions">
+          <button
+            className="primary large"
+            onClick={() => {
+              setSid(tapped);
+              setMsg("");
+              setOpen(true);
+            }}
+          >
+            협의 요청
+          </button>
+          <span className="msg" role="status">
+            {msg}
+          </span>
+        </div>
+      ) : (
+        <>
+          <StudentSelect value={sid} onChange={setSid} />
+          <div className="tag-group" role="group" aria-label="요청하는 이유">
+            <span className="tag-place">이유</span>
+            {TAP_REASONS.map((r) => (
+              <button
+                key={r}
+                className={`tag ${picked.includes(r) ? "on" : ""}`}
+                aria-pressed={picked.includes(r)}
+                onClick={() => setPicked((p) => (p.includes(r) ? p.filter((x) => x !== r) : [...p, r]))}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <label className="block">
+            한 줄 설명
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="예: 수업에 두 주째 참여하지 않고 과제도 내지 않음" />
+          </label>
+          {crisisWords.length > 0 && (
+            <Notice tone="warn">'{crisisWords.join(", ")}' 낱말이 있습니다. 급한 일이면 아래 '급한 일'로 알려 주세요.</Notice>
+          )}
+          <p className="small muted">이유를 고르거나 적어 주세요. 요청한 사람과 이유는 교감·교장, 담임, 협의에 참여하는 담당자가 봅니다.</p>
+          <div className="actions">
+            <button className="primary" disabled={!sid || !reason || already} onClick={send}>
+              요청하기
+            </button>
+            <button onClick={() => setOpen(false)}>닫기</button>
+            {already && <span className="msg">이미 요청한 학생입니다.</span>}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
